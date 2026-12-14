@@ -1,0 +1,3960 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตรีโกณเศรษฐี 3D — บอร์ดเกมมุมก้มและมุมเงย ม.3</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg-dark: #0b1220;
+      --hud-bg: rgba(15, 23, 42, 0.88);
+      --hud-border: rgba(148, 163, 184, 0.22);
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --ink-light: #f8fafc;
+      --muted: #64748b;
+      --muted-light: #94a3b8;
+      --brand: #2563eb;
+      --brand-hover: #1d4ed8;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --purple: #7c3aed;
+      --radius: 14px;
+      --radius-sm: 8px;
+      --shadow-lg: 0 20px 50px rgba(2, 6, 23, 0.45);
+      --font-display: 'Kanit', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-body: 'Sarabun', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1e293b 0%, #0b1220 100%);
+      font-family: var(--font-body);
+      color: var(--ink-light);
+      user-select: none;
+    }
+
+    h1, h2, h3, h4, .font-display {
+      font-family: var(--font-display);
+      margin: 0;
+    }
+
+    /* 3D Canvas Container */
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-wrap:active { cursor: grabbing; }
+
+    /* Top Bar HUD */
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+    .top-bar > * { pointer-events: auto; }
+
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: #fff;
+    }
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 1.1;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted-light);
+    }
+
+    .round-pill {
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .round-badge {
+      background: rgba(59, 130, 246, 0.25);
+      color: #93c5fd;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      color: var(--ink-light);
+      border: 1px solid var(--hud-border);
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .hud-btn:hover {
+      background: rgba(30, 41, 59, 0.96);
+      border-color: rgba(148, 163, 184, 0.45);
+      transform: translateY(-1px);
+    }
+    .hud-btn:active { transform: translateY(0); }
+    .hud-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .hud-btn.accent {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: transparent;
+      color: #fff;
+    }
+    .hud-btn.accent:hover { filter: brightness(1.08); }
+
+    /* Player HUD Cards */
+    .players-hud {
+      position: fixed;
+      top: 68px;
+      left: 12px;
+      right: 12px;
+      z-index: 9;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 12px;
+    }
+    .player-card {
+      pointer-events: auto;
+      width: 248px;
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--hud-border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.3);
+      transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+    }
+    .player-card.active-turn {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.28), 0 12px 32px rgba(0,0,0,0.4);
+      transform: translateY(-2px);
+    }
+    .player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .player-id {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .player-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid rgba(255,255,255,0.8);
+    }
+    .player-name {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .turn-chip {
+      font-family: var(--font-display);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.2);
+      color: #fde68a;
+      display: none;
+      flex-shrink: 0;
+    }
+    .player-card.active-turn .turn-chip { display: inline-block; }
+
+    .player-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .stat-box {
+      background: rgba(30, 41, 59, 0.72);
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted-light);
+    }
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .stat-val.cash { color: #34d399; }
+
+    .hand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .hand-label {
+      font-size: 11px;
+      color: var(--muted-light);
+    }
+    .hand-cards {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .mini-card {
+      font-size: 11px;
+      font-family: var(--font-display);
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.2);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #dbeafe;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .mini-card.empty {
+      background: rgba(148, 163, 184, 0.08);
+      border-style: dashed;
+      border-color: rgba(148, 163, 184, 0.25);
+      color: var(--muted-light);
+    }
+    .streak-tag {
+      font-size: 11px;
+      color: #fbbf24;
+      font-family: var(--font-display);
+    }
+
+    /* Bottom Action Dock */
+    .bottom-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: min(560px, calc(100vw - 24px));
+      pointer-events: none;
+    }
+    .bottom-dock > * { pointer-events: auto; }
+
+    .status-banner {
+      background: var(--hud-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--hud-border);
+      border-radius: 12px;
+      padding: 9px 16px;
+      font-size: 14px;
+      text-align: center;
+      width: 100%;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-banner strong { color: #fde68a; font-family: var(--font-display); font-weight: 600; }
+
+    .dock-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn-roll {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 600;
+      padding: 12px 28px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+    }
+    .btn-roll:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.55);
+      filter: brightness(1.06);
+    }
+    .btn-roll:active:not(:disabled) { transform: translateY(0); }
+    .btn-roll:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .cam-hint {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      z-index: 8;
+      font-size: 11px;
+      color: var(--muted-light);
+      background: rgba(15, 23, 42, 0.7);
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--hud-border);
+      pointer-events: none;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 18px;
+      width: min(680px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      padding: 24px;
+      animation: modalPop 0.22s ease-out;
+    }
+    .modal-card.wide { width: min(760px, 100%); }
+    .modal-card.narrow { width: min(480px, 100%); }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .modal-close {
+      background: #f1f5f9;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .modal-close:hover { background: #e2e8f0; color: var(--ink); }
+
+    /* Buttons inside Modals */
+    .btn {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 500;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s, transform 0.12s, border-color 0.15s;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--brand); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #059669; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #dc2626; }
+    .btn-warning { background: var(--accent); color: #fff; }
+    .btn-warning:hover:not(:disabled) { background: #d97706; }
+    .btn-secondary { background: #f1f5f9; color: var(--ink); border-color: #cbd5e1; }
+    .btn-secondary:hover:not(:disabled) { background: #e2e8f0; }
+
+    /* Setup Modal */
+    .setup-hero {
+      background: linear-gradient(135deg, #1e3a8a, #4c1d95);
+      color: #fff;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .setup-hero h1 { font-size: 24px; margin-bottom: 4px; }
+    .setup-hero p { margin: 0; font-size: 14px; color: #dbeafe; }
+
+    .form-section { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+    .seg-btn {
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+    .seg-btn:hover { border-color: #93c5fd; background: #f8fafc; }
+    .seg-btn.selected {
+      border-color: var(--brand);
+      background: #eff6ff;
+      color: var(--brand);
+      font-weight: 600;
+    }
+    .seg-btn small { display: block; font-family: var(--font-body); font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .input-box {
+      width: 100%;
+      font-family: var(--font-body);
+      font-size: 14px;
+      padding: 9px 12px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      outline: none;
+    }
+    .input-box:focus { border-color: var(--brand); }
+
+    .color-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .color-swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .color-swatch.selected {
+      border-color: #0f172a;
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2px #fff inset;
+    }
+
+    /* Question Modal */
+    .q-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .badge {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .badge-easy { background: #dcfce7; color: #166534; }
+    .badge-medium { background: #fef3c7; color: #92400e; }
+    .badge-hard { background: #fee2e2; color: #991b1b; }
+    .badge-info { background: #dbeafe; color: #1e40af; }
+
+    .timer-wrap {
+      background: #f1f5f9;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .timer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-display);
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .timer-bar-bg {
+      height: 10px;
+      background: #cbd5e1;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .timer-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: #10b981;
+      transition: width 0.25s linear, background-color 0.3s;
+      border-radius: 999px;
+    }
+
+    .svg-stage {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .svg-stage svg {
+      width: 100%;
+      max-width: 500px;
+      height: auto;
+      display: block;
+    }
+
+    .q-text {
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.55;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+
+    /* Item Bar inside Question Modal */
+    .item-bar {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .item-bar-title {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 600;
+      color: #1e40af;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .item-bar-list {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .use-item-btn {
+      font-family: var(--font-display);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1.5px solid #60a5fa;
+      background: #fff;
+      color: #1e3a8a;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s;
+    }
+    .use-item-btn:hover:not(:disabled) {
+      background: #2563eb;
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .use-item-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .card-flip-anim {
+      animation: cardFlip 0.45s ease;
+    }
+    @keyframes cardFlip {
+      0% { transform: scale(1) rotateY(0deg); }
+      50% { transform: scale(1.12) rotateY(180deg); background: #fbbf24; color: #fff; }
+      100% { transform: scale(1) rotateY(360deg); }
+    }
+
+    .hint-box {
+      display: none;
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      color: #78350f;
+    }
+    .hint-box.show { display: block; animation: modalPop 0.2s ease-out; }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .choice-btn {
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 600;
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.15s;
+    }
+    .choice-btn:hover:not(:disabled) {
+      border-color: var(--brand);
+      background: #eff6ff;
+    }
+    .choice-key {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #f1f5f9;
+      font-family: var(--font-display);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #475569;
+    }
+    .choice-btn.eliminated {
+      opacity: 0.25;
+      text-decoration: line-through;
+      pointer-events: none;
+    }
+    .choice-btn.correct {
+      background: #dcfce7;
+      border-color: #10b981;
+      color: #065f46;
+    }
+    .choice-btn.correct .choice-key { background: #10b981; color: #fff; }
+    .choice-btn.wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #991b1b;
+    }
+    .choice-btn.wrong .choice-key { background: #ef4444; color: #fff; }
+
+    .solution-box {
+      display: none;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 10px;
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+    .solution-box.show { display: block; animation: modalPop 0.2s ease-out; }
+    .solution-box.is-correct { background: #ecfdf5; border: 1.5px solid #34d399; color: #064e3b; }
+    .solution-box.is-wrong { background: #fef2f2; border: 1.5px solid #f87171; color: #7f1d1d; }
+    .solution-box.is-view { background: #f8fafc; border: 1.5px solid #cbd5e1; color: #1e293b; }
+    .solution-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Formula Helper Table */
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .formula-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .formula-card .f-name {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--brand);
+    }
+    .formula-card .f-eq {
+      font-size: 15px;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .trig-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+      margin-top: 10px;
+    }
+    .trig-table th, .trig-table td {
+      border: 1px solid #e2e8f0;
+      padding: 10px;
+      text-align: center;
+    }
+    .trig-table th {
+      background: #f1f5f9;
+      font-family: var(--font-display);
+      font-weight: 600;
+    }
+
+    /* Shop Grid */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .shop-item {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f8fafc;
+    }
+    .shop-item h4 { font-size: 15px; color: var(--ink); }
+    .shop-item p { margin: 4px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
+    .shop-price {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: #059669;
+      font-size: 15px;
+    }
+
+    /* Summary Table */
+    .winner-banner {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #fff;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .winner-banner h2 { font-size: 24px; }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .summary-card {
+      border: 1.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+    .summary-card.is-winner {
+      border-color: #f59e0b;
+      background: #fffbeb;
+    }
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px dashed #cbd5e1;
+      font-size: 14px;
+    }
+    .summary-row:last-child { border-bottom: none; }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .players-hud { top: 108px; }
+      .player-card { width: calc(50% - 6px); padding: 9px 10px; }
+      .player-name { font-size: 13px; }
+      .stat-val { font-size: 13px; }
+      .setup-grid, .choices-grid, .shop-grid, .summary-grid, .formula-grid {
+        grid-template-columns: 1fr;
+      }
+      .cam-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Board Canvas -->
+  <div id="canvas-wrap"></div>
+
+  <!-- Top HUD Bar -->
+  <header class="top-bar">
+    <div class="brand-pill">
+      <div class="brand-logo">Δ</div>
+      <div>
+        <div class="brand-title">ตรีโกณเศรษฐี 3D</div>
+        <div class="brand-sub">มุมก้ม &amp; มุมเงย คณิตศาสตร์ ม.3</div>
+      </div>
+    </div>
+
+    <div class="round-pill" id="round-pill" style="display:none;">
+      <span>รอบที่</span>
+      <span class="round-badge" id="round-text">1 / 10</span>
+    </div>
+
+    <div class="top-actions">
+      <button class="hud-btn" id="btn-formula" title="เปิดคู่มือสูตรตรีโกณมิติ">📐 คู่มือสูตร</button>
+      <button class="hud-btn accent" id="btn-shop" disabled title="ซื้อการ์ดไอเทมในตาของคุณ">🛒 ร้านค้าไอเทม</button>
+      <button class="hud-btn" id="btn-reset-cam" title="รีเซ็ตมุมกล้อง 3D">🎥 มุมกล้อง</button>
+      <button class="hud-btn" id="btn-mute" title="เปิด-ปิดเสียง">🔊 เสียง</button>
+      <button class="hud-btn" id="btn-new-setup" title="ตั้งค่าเกมใหม่">⚙️ เกมใหม่</button>
+    </div>
+  </header>
+
+  <!-- Player Cards HUD -->
+  <section class="players-hud" id="players-hud" style="display:none;">
+    <div class="player-card" id="p0-card">
+      <div class="player-header">
+        <div class="player-id">
+          <span class="player-dot" id="p0-dot"></span>
+          <span class="player-name" id="p0-name">ผู้เล่น 1</span>
+        </div>
+        <span class="turn-chip">ตาเดิน</span>
+      </div>
+      <div class="player-stats">
+        <div class="stat-box">
+          <div class="stat-label">เงินคงเหลือ</div>
+          <div class="stat-val cash" id="p0-cash">1,500 ฿</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">พื้นที่ครอบครอง</div>
+          <div class="stat-val" id="p0-props">0 ช่อง</div>
+        </div>
+      </div>
+      <div class="hand-row">
+        <span class="hand-label">การ์ดไอเทม (<span id="p0-card-cnt">0</span>/4)</span>
+        <span class="streak-tag" id="p0-streak"></span>
+      </div>
+      <div class="hand-cards" id="p0-cards"></div>
+    </div>
+
+    <div class="player-card" id="p1-card">
+      <div class="player-header">
+        <div class="player-id">
+          <span class="player-dot" id="p1-dot"></span>
+          <span class="player-name" id="p1-name">คู่แข่ง</span>
+        </div>
+        <span class="turn-chip">ตาเดิน</span>
+      </div>
+      <div class="player-stats">
+        <div class="stat-box">
+          <div class="stat-label">เงินคงเหลือ</div>
+          <div class="stat-val cash" id="p1-cash">1,500 ฿</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">พื้นที่ครอบครอง</div>
+          <div class="stat-val" id="p1-props">0 ช่อง</div>
+        </div>
+      </div>
+      <div class="hand-row">
+        <span class="hand-label">การ์ดไอเทม (<span id="p1-card-cnt">0</span>/4)</span>
+        <span class="streak-tag" id="p1-streak"></span>
+      </div>
+      <div class="hand-cards" id="p1-cards"></div>
+    </div>
+  </section>
+
+  <!-- Bottom Action Dock -->
+  <div class="bottom-dock" id="bottom-dock" style="display:none;">
+    <div class="status-banner" id="status-banner">
+      <span>ยินดีต้อนรับสู่ <strong>ตรีโกณเศรษฐี 3D</strong> — กดทอยลูกเต๋าเพื่อเริ่มเดิน!</span>
+    </div>
+    <div class="dock-controls">
+      <button class="btn-roll" id="btn-roll">🎲 ทอยลูกเต๋า</button>
+      <button class="hud-btn" id="btn-inspect-ai" style="display:none;">🔍 ดูโจทย์ที่ AI เจอ</button>
+    </div>
+  </div>
+
+  <div class="cam-hint">ลากเมาส์เพื่อหมุนมุมกล้อง • เลื่อนลูกกลิ้งเพื่อซูม</div>
+
+  <!-- MODAL 1: Setup Screen -->
+  <div class="modal-backdrop open" id="modal-setup">
+    <div class="modal-card">
+      <div class="setup-hero">
+        <h1>🎲 ตรีโกณเศรษฐี 3D</h1>
+        <p>บอร์ดเกมคณิตศาสตร์ ม.3 เรื่องโจทย์ปัญหามุมก้ม มุมเงย และอัตราส่วนตรีโกณมิติ (sin, cos, tan)</p>
+      </div>
+
+      <div class="form-section">
+        <label class="form-label">1. เลือกรูปแบบการเล่น</label>
+        <div class="seg-group" id="mode-group">
+          <button type="button" class="seg-btn selected" data-mode="ai">
+            🤖 เล่นคนเดียว (แข่งกับ AI)
+            <small>ฝึกทำโจทย์แข่งกับคู่แข่ง AI อัตโนมัติ</small>
+          </button>
+          <button type="button" class="seg-btn" data-mode="pvp">
+            👥 เล่น 2 คน (หน้าจอเดียวกัน)
+            <small>ผลัดกันทอยเต๋าและตอบโจทย์</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-section" id="ai-diff-section">
+        <label class="form-label">2. ระดับความยากของ AI</label>
+        <div class="seg-group" id="ai-diff-group">
+          <button type="button" class="seg-btn" data-diff="easy">
+            🟢 ง่าย (ผู้ช่วยฝึกหัด)
+            <small>แม่นยำ ~55% • ซื้อระมัดระวัง</small>
+          </button>
+          <button type="button" class="seg-btn selected" data-diff="medium">
+            🟡 กลาง (นักเรียนดีเด่น)
+            <small>แม่นยำ ~75% • ใช้ไอเทมบางครั้ง</small>
+          </button>
+          <button type="button" class="seg-btn" data-diff="hard">
+            🔴 ยาก (ปรมาจารย์ตรีโกณฯ)
+            <small>แม่นยำ ~90% • วางแผนชาญฉลาด</small>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-section setup-grid">
+        <div>
+          <label class="form-label" for="input-p1-name">ชื่อผู้เล่นคนที่ 1</label>
+          <input type="text" id="input-p1-name" class="input-box" value="ผู้เล่น 1" maxlength="18">
+          <div class="color-row" id="p1-colors"></div>
+        </div>
+        <div id="p2-name-wrap">
+          <label class="form-label" for="input-p2-name" id="p2-name-label">สีตัวหมากของ AI</label>
+          <input type="text" id="input-p2-name" class="input-box" value="AI นักเรียนดีเด่น" maxlength="18" disabled>
+          <div class="color-row" id="p2-colors"></div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <label class="form-label">3. ระบบจับเวลาตอบคำถามต่อข้อ</label>
+        <div class="seg-group" id="timer-group">
+          <button type="button" class="seg-btn" data-time="30">⏱️ 30 วินาที<small>โบนัสไว ≤15 วิ</small></button>
+          <button type="button" class="seg-btn selected" data-time="45">⏱️ 45 วินาที<small>ค่าเริ่มต้น • โบนัสไว ≤22 วิ</small></button>
+          <button type="button" class="seg-btn" data-time="60">⏱️ 60 วินาที<small>โบนัสไว ≤30 วิ</small></button>
+          <button type="button" class="seg-btn" data-time="0">♾️ ไม่จำกัดเวลา<small>โหมดฝึกซ้อม</small></button>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <label class="form-label">4. จำนวนรอบการเล่น (เริ่มต้นเงินคนละ 1,500 ฿ + การ์ดไอเทม 2 ใบ)</label>
+        <div class="seg-group" id="rounds-group">
+          <button type="button" class="seg-btn" data-rounds="6">6 รอบ (เกมเร็ว)</button>
+          <button type="button" class="seg-btn selected" data-rounds="10">10 รอบ (มาตรฐาน)</button>
+          <button type="button" class="seg-btn" data-rounds="15">15 รอบ (จัดเต็ม)</button>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" id="btn-start-game" style="width:100%; padding:13px; font-size:17px;">
+          🚀 เริ่มเกม ตรีโกณเศรษฐี 3D
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Question Modal -->
+  <div class="modal-backdrop" id="modal-question">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div>
+          <div class="q-meta" id="q-meta"></div>
+          <h2 class="modal-title" id="q-title">โจทย์ปัญหาตรีโกณมิติ</h2>
+        </div>
+        <button class="btn btn-secondary" id="q-formula-shortcut" style="padding:6px 12px; font-size:13px;">📐 ดูสูตร</button>
+      </div>
+
+      <div class="timer-wrap" id="q-timer-wrap">
+        <div class="timer-top">
+          <span id="q-timer-label">⏱️ เวลาที่เหลือ</span>
+          <strong id="q-timer-val">45 วินาที</strong>
+        </div>
+        <div class="timer-bar-bg">
+          <div class="timer-bar-fill" id="q-timer-bar"></div>
+        </div>
+      </div>
+
+      <div class="svg-stage" id="q-svg-stage"></div>
+
+      <div class="q-text" id="q-text"></div>
+
+      <div class="item-bar" id="q-item-bar">
+        <div class="item-bar-title">
+          <span>🃏 การ์ดไอเทมช่วยตอบโจทย์ (ใช้ได้สูงสุด 1 ใบต่อข้อ)</span>
+          <span id="q-item-status"></span>
+        </div>
+        <div class="item-bar-list" id="q-item-list"></div>
+      </div>
+
+      <div class="hint-box" id="q-hint-box"></div>
+
+      <div class="choices-grid" id="q-choices"></div>
+
+      <div class="solution-box" id="q-solution-box">
+        <div class="solution-title" id="q-solution-title"></div>
+        <div id="q-solution-body"></div>
+      </div>
+
+      <div class="modal-footer" id="q-footer"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Decision / Event Modal (Toll/Duel, Chance, Viewpoint) -->
+  <div class="modal-backdrop" id="modal-event">
+    <div class="modal-card narrow">
+      <div class="modal-head">
+        <h2 class="modal-title" id="ev-title">เหตุการณ์บนกระดาน</h2>
+      </div>
+      <div id="ev-body" style="font-size:15px; line-height:1.6; color:#334155;"></div>
+      <div class="modal-footer" id="ev-footer"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Formula Helper -->
+  <div class="modal-backdrop" id="modal-formula">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title">📐 คู่มือสูตรอัตราส่วนตรีโกณมิติ ม.3</h2>
+        <button class="modal-close" id="close-formula">✕</button>
+      </div>
+
+      <div class="formula-grid">
+        <div class="formula-card">
+          <div class="f-name">sin θ</div>
+          <div class="f-eq">ข้าม / ฉาก</div>
+        </div>
+        <div class="formula-card">
+          <div class="f-name">cos θ</div>
+          <div class="f-eq">ชิด / ฉาก</div>
+        </div>
+        <div class="formula-card">
+          <div class="f-name">tan θ</div>
+          <div class="f-eq">ข้าม / ชิด</div>
+        </div>
+      </div>
+
+      <div class="svg-stage" style="margin-bottom:14px;">
+        <svg viewBox="0 0 460 175" xmlns="http://www.w3.org/2000/svg">
+          <rect x="0" y="0" width="460" height="175" fill="#f8fafc" rx="8"/>
+          <!-- Left: Right triangle labels -->
+          <polygon points="35,145 195,145 195,40" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+          <rect x="181" y="131" width="14" height="14" fill="none" stroke="#2563eb" stroke-width="2"/>
+          <path d="M 67,145 A 32,32 0 0,0 60,127" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+          <text x="72" y="138" font-size="14" font-weight="700" fill="#ea580c">θ</text>
+          <text x="115" y="164" font-size="13" font-weight="600" fill="#1e293b" text-anchor="middle">ด้านประชิดมุม (ชิด)</text>
+          <text x="204" y="96" font-size="13" font-weight="600" fill="#1e293b">ข้าม</text>
+          <text x="100" y="84" font-size="13" font-weight="600" fill="#2563eb" transform="rotate(-33, 100, 84)">ด้านตรงข้ามมุมฉาก (ฉาก)</text>
+
+          <!-- Right: Elevation vs Depression -->
+          <line x1="255" y1="45" x2="430" y2="45" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,4"/>
+          <line x1="255" y1="145" x2="430" y2="145" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,4"/>
+          <line x1="275" y1="145" x2="410" y2="45" stroke="#7c3aed" stroke-width="2.5"/>
+          <path d="M 310,145 A 35,35 0 0,0 301,125" fill="none" stroke="#10b981" stroke-width="2.5"/>
+          <text x="315" y="138" font-size="12" font-weight="700" fill="#059669">มุมเงย</text>
+          <path d="M 375,45 A 35,35 0 0,0 384,65" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+          <text x="325" y="65" font-size="12" font-weight="700" fill="#dc2626">มุมก้ม</text>
+          <text x="342" y="28" font-size="12" font-weight="600" fill="#475569" text-anchor="middle">เส้นระดับสายตา (มุมก้ม = มุมแย้ง)</text>
+        </svg>
+      </div>
+
+      <h3 style="font-size:15px; margin-bottom:6px;">ตารางค่าอัตราส่วนตรีโกณมิติของมุมมาตรฐาน</h3>
+      <table class="trig-table">
+        <thead>
+          <tr>
+            <th>อัตราส่วน</th>
+            <th>30°</th>
+            <th>45°</th>
+            <th>60°</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>sin θ</strong></td>
+            <td>1 / 2</td>
+            <td>√2 / 2</td>
+            <td>√3 / 2</td>
+          </tr>
+          <tr>
+            <td><strong>cos θ</strong></td>
+            <td>√3 / 2</td>
+            <td>√2 / 2</td>
+            <td>1 / 2</td>
+          </tr>
+          <tr>
+            <td><strong>tan θ</strong></td>
+            <td>1 / √3</td>
+            <td>1</td>
+            <td>√3</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 style="font-size:15px; margin:18px 0 6px;">ตารางสรุปสูตรเอกลักษณ์ตรีโกณมิติ</h3>
+      <table class="trig-table">
+        <thead>
+          <tr>
+            <th style="width:34%;">กลุ่มเอกลักษณ์</th>
+            <th>สูตรสำคัญ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>เอกลักษณ์พีทาโกรัส</strong></td>
+            <td style="text-align:left; line-height:1.7;">
+              sin²θ + cos²θ = 1 &nbsp;(cos²θ = 1 − sin²θ, &nbsp;sin²θ = 1 − cos²θ)<br>
+              1 + tan²θ = sec²θ &nbsp;(sec²θ − tan²θ = 1)<br>
+              1 + cot²θ = csc²θ &nbsp;(csc²θ − cot²θ = 1)
+            </td>
+          </tr>
+          <tr>
+            <td><strong>เอกลักษณ์อัตราส่วน</strong></td>
+            <td style="text-align:left; line-height:1.7;">
+              tan θ = sin θ / cos θ &nbsp;&nbsp;|&nbsp;&nbsp; cot θ = cos θ / sin θ
+            </td>
+          </tr>
+          <tr>
+            <td><strong>เอกลักษณ์ส่วนกลับ</strong></td>
+            <td style="text-align:left; line-height:1.7;">
+              csc θ = 1 / sin θ &nbsp;(sin θ · csc θ = 1)<br>
+              sec θ = 1 / cos θ &nbsp;(cos θ · sec θ = 1)<br>
+              cot θ = 1 / tan θ &nbsp;(tan θ · cot θ = 1)
+            </td>
+          </tr>
+          <tr>
+            <td><strong>มุมประกอบ 90°</strong></td>
+            <td style="text-align:left; line-height:1.7;">
+              sin(90° − θ) = cos θ &nbsp;&nbsp;|&nbsp;&nbsp; cos(90° − θ) = sin θ &nbsp;&nbsp;|&nbsp;&nbsp; tan(90° − θ) = cot θ
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="close-formula-btn">เข้าใจแล้ว</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Item Shop -->
+  <div class="modal-backdrop" id="modal-shop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 class="modal-title">🛒 ร้านค้าการ์ดไอเทม</h2>
+          <div style="font-size:13px; color:var(--muted); margin-top:2px;" id="shop-sub">
+            ถือครองได้สูงสุด 4 ใบต่อคน • ซื้อได้ในตาของคุณก่อนทอยลูกเต๋า
+          </div>
+        </div>
+        <button class="modal-close" id="close-shop">✕</button>
+      </div>
+      <div class="shop-grid" id="shop-grid"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="close-shop-btn">ปิดร้านค้า</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: End Game Summary -->
+  <div class="modal-backdrop" id="modal-summary">
+    <div class="modal-card">
+      <div class="winner-banner" id="winner-banner">
+        <h2 id="winner-title">🏆 ผู้ชนะคือ...</h2>
+        <p id="winner-reason" style="margin:6px 0 0; font-size:14px;"></p>
+      </div>
+
+      <div class="summary-grid" id="summary-grid"></div>
+
+      <div class="modal-footer" style="justify-content:center;">
+        <button class="btn btn-primary" id="btn-play-again">🔄 เล่นอีกครั้ง (ตั้งค่าเดิม)</button>
+        <button class="btn btn-secondary" id="btn-change-setup">⚙️ เปลี่ยนโหมด / ระดับ AI</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. SOUND ENGINE (Web Audio API - Zero external files)
+     ========================================================================= */
+  const Sound = (() => {
+    let ctx = null;
+    let muted = false;
+
+    function ensure() {
+      if (muted) return null;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+
+    function tone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
+      const c = ensure();
+      if (!c) return;
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, c.currentTime + delay);
+      g.gain.setValueAtTime(vol, c.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(c.currentTime + delay);
+      o.stop(c.currentTime + delay + dur);
+    }
+
+    return {
+      isMuted: () => muted,
+      toggle() { muted = !muted; return muted; },
+      dice() {
+        for (let i = 0; i < 5; i++) {
+          tone(220 + Math.random() * 260, 0.05, 'triangle', 0.1, i * 0.07);
+        }
+      },
+      hop() { tone(440, 0.08, 'sine', 0.11); tone(620, 0.07, 'sine', 0.09, 0.04); },
+      correct() {
+        tone(523.25, 0.12, 'sine', 0.15, 0);
+        tone(659.25, 0.12, 'sine', 0.15, 0.1);
+        tone(783.99, 0.22, 'sine', 0.16, 0.2);
+      },
+      wrong() {
+        tone(240, 0.18, 'sawtooth', 0.1, 0);
+        tone(180, 0.26, 'sawtooth', 0.1, 0.14);
+      },
+      buy() {
+        tone(880, 0.09, 'triangle', 0.14, 0);
+        tone(1174.66, 0.18, 'triangle', 0.14, 0.08);
+      },
+      card() {
+        tone(587.33, 0.09, 'sine', 0.13, 0);
+        tone(880, 0.15, 'sine', 0.13, 0.07);
+      },
+      tick() { tone(950, 0.04, 'square', 0.05); },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0.22, 'triangle', 0.16, i * 0.12));
+      }
+    };
+  })();
+
+  /* =========================================================================
+     2. ITEM CARDS & BOARD TILES DATA
+     ========================================================================= */
+  const ITEM_TYPES = {
+    fifty: {
+      id: 'fifty',
+      icon: '✂️',
+      name: 'ตัดตัวเลือก 50:50',
+      short: '50:50',
+      price: 200,
+      desc: 'ตัดตัวเลือกที่ผิดออก 2 ตัวเลือกทันที เหลือเพียง 2 ตัวเลือก'
+    },
+    time: {
+      id: 'time',
+      icon: '⏳',
+      name: 'ต่อเวลา +20 วินาที',
+      short: '+20 วิ',
+      price: 150,
+      desc: 'เพิ่มเวลาตอบคำถามในข้อนั้นอีก 20 วินาที และรีเฟรชแถบสีเวลา'
+    },
+    hint: {
+      id: 'hint',
+      icon: '💡',
+      name: 'ใบ้สูตร (Smart Hint)',
+      short: 'ใบ้สูตร',
+      price: 150,
+      desc: 'แสดงคำใบ้อัตราส่วนตรีโกณมิติที่ต้องใช้ พร้อมไฮไลต์ด้านและมุมบนแผนภาพ'
+    },
+    swap: {
+      id: 'swap',
+      icon: '🔄',
+      name: 'เปลี่ยนโจทย์ใหม่',
+      short: 'เปลี่ยนโจทย์',
+      price: 250,
+      desc: 'เปลี่ยนเป็นโจทย์ข้อใหม่ในระดับความยากเดียวกัน พร้อมรีเซ็ตเวลาใหม่'
+    }
+  };
+  const ITEM_KEYS = Object.keys(ITEM_TYPES);
+
+  // 20-tile square board (6 per side: 0..5 bottom, 5..10 left, 10..15 top, 15..19 right)
+  const BOARD_TILES = [
+    { id: 0,  type: 'start',    name: 'จุดเริ่มต้น',        sub: 'รับ +300฿ + การ์ด', color: '#10b981' },
+    { id: 1,  type: 'landmark', name: 'เสาธงโรงเรียน',     diff: 'easy',   price: 200, toll: 80,  color: '#22c55e' },
+    { id: 2,  type: 'landmark', name: 'สวนต้นไม้ใหญ่',     diff: 'easy',   price: 220, toll: 90,  color: '#22c55e' },
+    { id: 3,  type: 'chance',   name: 'การ์ดโอกาส',        sub: 'สุ่มเหตุการณ์',      color: '#a855f7' },
+    { id: 4,  type: 'landmark', name: 'ลานเล่นว่าว',       diff: 'easy',   price: 240, toll: 100, color: '#22c55e' },
+    { id: 5,  type: 'rest',     name: 'จุดชมวิวเนินเขา',   sub: 'พัก 1 ตา + การ์ดฟรี', color: '#0ea5e9' },
+    { id: 6,  type: 'landmark', name: 'อาคารเรียนสูง',     diff: 'easy',   price: 260, toll: 110, color: '#16a34a' },
+    { id: 7,  type: 'landmark', name: 'หอคอยชมเมือง',      diff: 'easy',   price: 280, toll: 120, color: '#16a34a' },
+    { id: 8,  type: 'landmark', name: 'หน้าผาริมทะเล',     diff: 'medium', price: 320, toll: 140, color: '#f59e0b' },
+    { id: 9,  type: 'chance',   name: 'การ์ดโอกาส',        sub: 'สุ่มเหตุการณ์',      color: '#a855f7' },
+    { id: 10, type: 'rest',     name: 'จุดชมวิวประภาคาร',  sub: 'พัก 1 ตา + การ์ดฟรี', color: '#0ea5e9' },
+    { id: 11, type: 'landmark', name: 'อาคารสำนักงาน',     diff: 'medium', price: 350, toll: 150, color: '#f59e0b' },
+    { id: 12, type: 'landmark', name: 'เสาส่งสัญญาณ',      diff: 'medium', price: 380, toll: 160, color: '#d97706' },
+    { id: 13, type: 'chance',   name: 'การ์ดโอกาส',        sub: 'สุ่มเหตุการณ์',      color: '#a855f7' },
+    { id: 14, type: 'landmark', name: 'ประภาคารแหลมทอง',  diff: 'medium', price: 400, toll: 180, color: '#d97706' },
+    { id: 15, type: 'landmark', name: 'ดาดฟ้าตึกแฝด',      diff: 'hard',   price: 450, toll: 200, color: '#ef4444' },
+    { id: 16, type: 'landmark', name: 'หอบังคับการบิน',    diff: 'medium', price: 420, toll: 190, color: '#ea580c' },
+    { id: 17, type: 'chance',   name: 'การ์ดโอกาส',        sub: 'สุ่มเหตุการณ์',      color: '#a855f7' },
+    { id: 18, type: 'landmark', name: 'หอคอยตรีโกณมิติ',   diff: 'hard',   price: 500, toll: 220, color: '#dc2626' },
+    { id: 19, type: 'landmark', name: 'มหาปราสาทมุมเงย',   diff: 'hard',   price: 550, toll: 250, color: '#b91c1c' }
+  ];
+
+  /* =========================================================================
+     3. 20 VERIFIED GRADE 9 TRIGONOMETRY QUESTIONS + SVG SCHEMAS
+     ========================================================================= */
+  const QUESTIONS = [
+    // --- EASY (1-7) ---
+    {
+      id: 1, diff: 'easy', type: 'elev_basic',
+      text: 'ยืนห่างจากโคนเสาธง 15 เมตร มองขึ้นไปยังยอดเสาธงเป็นมุมเงย 45° (ไม่คิดความสูงผู้สังเกต) เสาธงนี้สูงกี่เมตร?',
+      choices: ['7.5 เมตร', '15 เมตร', '15√2 เมตร', '15√3 เมตร'],
+      answer: 1,
+      hint: 'ใช้ tan 45° = ความสูงเสาธง / ระยะห่าง (ด้านตรงข้ามมุม / ด้านประชิดมุม)',
+      solution: 'จาก tan 45° = h / 15\nเนื่องจาก tan 45° = 1 จะได้ 1 = h / 15\nดังนั้น h = 15 เมตร',
+      svg: { obj: 'เสาธง', angle: '45°', base: '15 ม.', height: 'h = ?', hyp: '', highlight: ['height','base','angle'] }
+    },
+    {
+      id: 2, diff: 'easy', type: 'elev_basic',
+      text: 'จุด A อยู่ห่างจากโคนต้นไม้ 10 เมตร มองขึ้นไปยังยอดต้นไม้เป็นมุมเงย 60° ต้นไม้นี้สูงกี่เมตร?',
+      choices: ['5√3 เมตร', '10 เมตร', '10√3 เมตร', '20 เมตร'],
+      answer: 2,
+      hint: 'ใช้ tan 60° = √3 เทียบด้านตรงข้ามมุม (ความสูง) กับด้านประชิดมุม (10 ม.)',
+      solution: 'จาก tan 60° = h / 10\nจะได้ √3 = h / 10\nดังนั้น h = 10√3 เมตร',
+      svg: { obj: 'ต้นไม้', angle: '60°', base: '10 ม.', height: 'h = ?', hyp: '', highlight: ['height','base','angle'] }
+    },
+    {
+      id: 3, diff: 'easy', type: 'elev_basic',
+      text: 'เด็กชายเล่นว่าวโดยปล่อยเชือกยาว 40 เมตร เชือกตึงทำมุมเงย 30° กับแนวระดับ ว่าวลอยสูงจากระดับมือผู้เล่นกี่เมตร?',
+      choices: ['20 เมตร', '20√2 เมตร', '20√3 เมตร', '40√3 เมตร'],
+      answer: 0,
+      hint: 'โจทย์ให้ด้านตรงข้ามมุมฉาก (เชือก 40 ม.) ต้องการหาด้านตรงข้ามมุม 30° ให้ใช้ sin 30°',
+      solution: 'จาก sin 30° = h / 40\nจะได้ 1/2 = h / 40\nดังนั้น h = 40 × 1/2 = 20 เมตร',
+      svg: { obj: 'ว่าว', angle: '30°', base: '', height: 'h = ?', hyp: 'เชือก 40 ม.', highlight: ['height','hyp','angle'] }
+    },
+    {
+      id: 4, diff: 'easy', type: 'elev_basic',
+      text: 'บันไดยาว 12 เมตร พาดกับผนังตึกโดยทำมุมเงย 60° กับพื้นราบ โคนบันไดอยู่ห่างจากผนังตึกกี่เมตร?',
+      choices: ['6 เมตร', '6√2 เมตร', '6√3 เมตร', '24 เมตร'],
+      answer: 0,
+      hint: 'หาด้านประชิดมุม (ระยะห่างโคนบันได) จากด้านตรงข้ามมุมฉาก (บันได 12 ม.) ให้ใช้ cos 60°',
+      solution: 'จาก cos 60° = x / 12\nจะได้ 1/2 = x / 12\nดังนั้น x = 12 × 1/2 = 6 เมตร',
+      svg: { obj: 'ผนังตึก', angle: '60°', base: 'x = ?', height: '', hyp: 'บันได 12 ม.', highlight: ['base','hyp','angle'] }
+    },
+    {
+      id: 5, diff: 'easy', type: 'depr_basic',
+      text: 'จากยอดหอคอยสูง 30 เมตร มองลงไปยังรถยนต์คันหนึ่งเป็นมุมก้ม 30° รถยนต์คันนี้อยู่ห่างจากโคนหอคอยกี่เมตร?',
+      choices: ['10√3 เมตร', '15√3 เมตร', '30 เมตร', '30√3 เมตร'],
+      answer: 3,
+      hint: 'มุมก้ม 30° เท่ากับมุมแย้งที่พื้น 30° ใช้ tan 30° = 30 / x หาระยะห่าง',
+      solution: 'มุมก้ม 30° = มุมเงยจากรถไปยังยอดหอคอย\nจาก tan 30° = 30 / x\nจะได้ 1/√3 = 30 / x\nดังนั้น x = 30√3 เมตร',
+      svg: { obj: 'หอคอย', target: 'รถยนต์', angle: '30°', base: 'x = ?', height: '30 ม.', hyp: '', highlight: ['height','base','angle'] }
+    },
+    {
+      id: 6, diff: 'easy', type: 'depr_basic',
+      text: 'จากยอดหน้าผาสูง 20 เมตร มองลงไปยังโขดหินในทะเลเป็นมุมก้ม 45° ระยะทางตามแนวสายตาจากยอดหน้าผาถึงโขดหินยาวกี่เมตร?',
+      choices: ['10√2 เมตร', '20 เมตร', '20√2 เมตร', '40 เมตร'],
+      answer: 2,
+      hint: 'แนวสายตาคือด้านตรงข้ามมุมฉาก ให้ใช้ sin 45° = √2 / 2',
+      solution: 'จาก sin 45° = 20 / d\nจะได้ √2/2 = 20 / d\nดังนั้น d = 40 / √2 = 20√2 เมตร',
+      svg: { obj: 'หน้าผา', target: 'โขดหิน', angle: '45°', base: '', height: '20 ม.', hyp: 'd = ?', highlight: ['height','hyp','angle'] }
+    },
+    {
+      id: 7, diff: 'easy', type: 'elev_basic',
+      text: 'ตึกหลังหนึ่งสูง 12√3 เมตร เมื่อมองจากจุดหนึ่งบนพื้นราบขึ้นไปยังยอดตึกเป็นมุมเงย 30° จุดนั้นอยู่ห่างจากโคนตึกกี่เมตร?',
+      choices: ['12 เมตร', '24 เมตร', '24√3 เมตร', '36 เมตร'],
+      answer: 3,
+      hint: 'ใช้ tan 30° = 1 / √3 เทียบความสูงตึก (12√3) กับระยะห่าง (x)',
+      solution: 'จาก tan 30° = (12√3) / x\nจะได้ 1/√3 = (12√3) / x\nดังนั้น x = 12√3 × √3 = 12 × 3 = 36 เมตร',
+      svg: { obj: 'ตึก', angle: '30°', base: 'x = ?', height: '12√3 ม.', hyp: '', highlight: ['height','base','angle'] }
+    },
+
+    // --- MEDIUM (8-14) ---
+    {
+      id: 8, diff: 'medium', type: 'elev_eye',
+      text: 'นักเรียนคนหนึ่งมีระดับสายตาสูงจากพื้น 1.5 เมตร ยืนห่างจากโคนอาคาร 20 เมตร มองขึ้นไปยังยอดอาคารเป็นมุมเงย 45° อาคารนี้สูงกี่เมตร?',
+      choices: ['20 เมตร', '21.5 เมตร', '20√3 + 1.5 เมตร', '18.5 เมตร'],
+      answer: 1,
+      hint: 'หาความสูงเหนือระดับสายตาด้วย tan 45° แล้วอย่าลืมบวกความสูงระดับสายตา 1.5 เมตร',
+      solution: 'ส่วนที่สูงกว่าระดับสายตา h₁ = 20 × tan 45° = 20 × 1 = 20 เมตร\nเมื่อบวกความสูงระดับสายตา 1.5 เมตร\nจะได้ความสูงอาคาร = 20 + 1.5 = 21.5 เมตร',
+      svg: { obj: 'อาคาร', eye: '1.5 ม.', angle: '45°', base: '20 ม.', height: 'h₁', hyp: '', highlight: ['height','base','angle'] }
+    },
+    {
+      id: 9, diff: 'medium', type: 'elev_eye',
+      text: 'ช่างสำรวจมีระดับสายตาสูง 1.6 เมตร ยืนห่างจากโคนเสาส่งสัญญาณ 15√3 เมตร มองยอดเสาเป็นมุมเงย 30° เสาส่งสัญญาณสูงกี่เมตร?',
+      choices: ['15 เมตร', '16.6 เมตร', '45 เมตร', '46.6 เมตร'],
+      answer: 1,
+      hint: 'ใช้ tan 30° = 1/√3 หาความสูงจากระดับสายตา แล้วบวกเพิ่มอีก 1.6 เมตร',
+      solution: 'ความสูงเหนือระดับสายตา h₁ = 15√3 × tan 30° = 15√3 × (1/√3) = 15 เมตร\nรวมความสูงระดับสายตา = 15 + 1.6 = 16.6 เมตร',
+      svg: { obj: 'เสาส่งสัญญาณ', eye: '1.6 ม.', angle: '30°', base: '15√3 ม.', height: 'h₁', hyp: '', highlight: ['height','base','angle'] }
+    },
+    {
+      id: 10, diff: 'medium', type: 'depr_basic',
+      text: 'ประภาคารสูง 60 เมตร เจ้าหน้าที่บนยอดประภาคารมองลงไปยังเรือประมงเป็นมุมก้ม 60° เรือประมงอยู่ห่างจากฐานประภาคารกี่เมตร?',
+      choices: ['20√3 เมตร', '30 เมตร', '30√3 เมตร', '60√3 เมตร'],
+      answer: 0,
+      hint: 'ใช้ tan 60° = √3 แล้วทำให้ตัวส่วนไม่ติดราก (คูณด้วย √3/√3)',
+      solution: 'จาก tan 60° = 60 / x\nจะได้ x = 60 / √3 = (60√3) / 3 = 20√3 เมตร',
+      svg: { obj: 'ประภาคาร', target: 'เรือประมง', angle: '60°', base: 'x = ?', height: '60 ม.', hyp: '', highlight: ['height','base','angle'] }
+    },
+    {
+      id: 11, diff: 'medium', type: 'depr_basic',
+      text: 'นักบินขับเครื่องบินที่ระดับความสูง 500 เมตรจากพื้นดิน มองเห็นหัวรันเวย์เป็นมุมก้ม 30° ระยะทางตามแนวสายตาจากเครื่องบินถึงหัวรันเวย์เป็นกี่เมตร?',
+      choices: ['250 เมตร', '500√2 เมตร', '500√3 เมตร', '1,000 เมตร'],
+      answer: 3,
+      hint: 'ความสูง 500 ม. คือด้านตรงข้ามมุม 30° ส่วนแนวสายตาคือด้านตรงข้ามมุมฉาก ใช้ sin 30°',
+      solution: 'จาก sin 30° = 500 / d\nจะได้ 1/2 = 500 / d\nดังนั้น d = 500 × 2 = 1,000 เมตร',
+      svg: { obj: 'เครื่องบิน', target: 'หัวรันเวย์', angle: '30°', base: '', height: '500 ม.', hyp: 'd = ?', highlight: ['height','hyp','angle'] }
+    },
+    {
+      id: 12, diff: 'medium', type: 'elev_basic',
+      text: 'เสาไฟฟ้าสูง 8√3 เมตร ทอดเงาบนพื้นราบยาว 8 เมตร มุมเงยของดวงอาทิตย์ในขณะนั้นมีขนาดกี่องศา?',
+      choices: ['30°', '45°', '60°', '90°'],
+      answer: 2,
+      hint: 'คำนวณอัตราส่วน tan θ = ความสูงเสา / ความยาวเงา แล้วเทียบกับตารางมุมมาตรฐาน',
+      solution: 'จาก tan θ = (8√3) / 8 = √3\nซึ่งค่ามุมมาตรฐานที่ทำให้ tan θ = √3 คือ θ = 60°',
+      svg: { obj: 'เสาไฟฟ้า', angle: 'θ = ?', base: 'เงา 8 ม.', height: '8√3 ม.', hyp: '', highlight: ['height','base','angle'] }
+    },
+    {
+      id: 13, diff: 'medium', type: 'depr_basic',
+      text: 'ยืนอยู่บนดาดฟ้าตึกสูง 25 เมตร มองลงไปเห็นลูกบอลที่ตกอยู่ห่างจากฐานตึก 25√3 เมตร มุมก้มจากดาดฟ้าไปยังลูกบอลมีขนาดกี่องศา?',
+      choices: ['30°', '45°', '60°', '75°'],
+      answer: 0,
+      hint: 'ใช้ tan θ = ความสูงตึก / ระยะห่างจากฐานตึก',
+      solution: 'จาก tan θ = 25 / (25√3) = 1 / √3\nดังนั้นมุมก้ม θ = 30°',
+      svg: { obj: 'ดาดฟ้าตึก', target: 'ลูกบอล', angle: 'θ = ?', base: '25√3 ม.', height: '25 ม.', hyp: '', highlight: ['height','base','angle'] }
+    },
+    {
+      id: 14, diff: 'medium', type: 'elev_eye',
+      text: 'นิดาถือปลายเชือกว่าวสูงจากพื้น 1.2 เมตร เชือกว่าวยาว 30 เมตร ทำมุมเงย 60° กับแนวระดับ ว่าวลอยสูงจากพื้นดินกี่เมตร?',
+      choices: ['15 + 1.2 เมตร', '15√2 + 1.2 เมตร', '15√3 + 1.2 เมตร', '30√3 + 1.2 เมตร'],
+      answer: 2,
+      hint: 'หาความสูงจากระดับมือด้วย sin 60° = √3/2 แล้วบวกความสูงมือจากพื้น 1.2 เมตร',
+      solution: 'จาก sin 60° = h₁ / 30\nได้ h₁ = 30 × (√3 / 2) = 15√3 เมตร\nรวมความสูงจากพื้นดิน = 15√3 + 1.2 เมตร',
+      svg: { obj: 'ว่าว', eye: '1.2 ม.', angle: '60°', base: '', height: 'h₁', hyp: 'เชือก 30 ม.', highlight: ['height','hyp','angle'] }
+    },
+
+    // --- HARD (15-20) ---
+    {
+      id: 15, diff: 'hard', type: 'double_depr_same',
+      text: 'จากยอดประภาคารสูง 30 เมตร มองเห็นเรือ A และเรือ B อยู่ในแนวเส้นตรงเดียวกันทางทิศตะวันออก เป็นมุมก้ม 60° และ 30° ตามลำดับ เรือทั้งสองลำอยู่ห่างกันกี่เมตร?',
+      choices: ['10√3 เมตร', '20√3 เมตร', '30√3 เมตร', '40√3 เมตร'],
+      answer: 1,
+      hint: 'หาระยะห่างของเรือแต่ละลำจากฐานประภาคารด้วย tan 60° และ tan 30° แล้วนำมาลบกัน',
+      solution: 'ระยะเรือ A = 30 / tan 60° = 30 / √3 = 10√3 เมตร\nระยะเรือ B = 30 / tan 30° = 30√3 เมตร\nเรือทั้งสองลำอยู่ห่างกัน = 30√3 - 10√3 = 20√3 เมตร',
+      svg: { height: '30 ม.', a1: '60°', a2: '30°', t1: 'เรือ A', t2: 'เรือ B' }
+    },
+    {
+      id: 16, diff: 'hard', type: 'double_depr_opp',
+      text: 'จากยอดหน้าผาสูง 40 เมตร มองเห็นเรือลำแรกทางทิศเหนือเป็นมุมก้ม 45° และเห็นเรือลำที่สองทางทิศใต้เป็นมุมก้ม 30° เรือทั้งสองลำอยู่ห่างกันกี่เมตร?',
+      choices: ['40√3 - 40 เมตร', '40 + 40√3 เมตร', '40 + 20√3 เมตร', '80√3 เมตร'],
+      answer: 1,
+      hint: 'เรืออยู่คนละฝั่งของหน้าผา ให้หาระยะห่างแต่ละลำ (tan 45° และ tan 30°) แล้วนำมาบวกกัน',
+      solution: 'ระยะเรือลำแรก = 40 / tan 45° = 40 เมตร\nระยะเรือลำที่สอง = 40 / tan 30° = 40√3 เมตร\nเรืออยู่คนละฝั่ง จึงนำมาบวกกัน = 40 + 40√3 เมตร',
+      svg: { height: '40 ม.', a1: '45°', a2: '30°', t1: 'เรือเหนือ', t2: 'เรือใต้' }
+    },
+    {
+      id: 17, diff: 'hard', type: 'double_elev_walk',
+      text: 'ชายคนหนึ่งมองยอดหอคอยเป็นมุมเงย 30° เมื่อเดินตรงเข้าหาหอคอยอีก 20 เมตร มองยอดหอคอยเดิมเป็นมุมเงย 60° หอคอยนี้สูงกี่เมตร? (ไม่คิดความสูงผู้สังเกต)',
+      choices: ['10 เมตร', '10√3 เมตร', '20√3 เมตร', '30 เมตร'],
+      answer: 1,
+      hint: 'ตั้งสมการความสูง h จากสามเหลี่ยมทั้งสองรูปโดยใช้ tan 60° = h/x และ tan 30° = h/(x+20)',
+      solution: 'ให้ระยะหลังเดินเข้าหาเป็น x จะได้ h = x√3\nและจากรูปใหญ่ tan 30° = h / (x + 20) ⇒ h = (x + 20) / √3\nแก้สมการ x√3 = (x + 20) / √3 ⇒ 3x = x + 20 ⇒ x = 10\nดังนั้น h = 10√3 เมตร',
+      svg: { height: 'h = ?', a1: '30°', a2: '60°', step: '20 ม.' }
+    },
+    {
+      id: 18, diff: 'hard', type: 'double_elev_stack',
+      text: 'บนยอดตึกหลังหนึ่งมีเสาธงตั้งอยู่ จากจุดหนึ่งบนพื้นราบที่ห่างจากโคนตึก 30 เมตร มองเห็นโคนเสาธงเป็นมุมเงย 45° และเห็นยอดเสาธงเป็นมุมเงย 60° เสาธงนี้สูงกี่เมตร?',
+      choices: ['30√3 - 30 เมตร', '30√3 + 30 เมตร', '30√3 เมตร', '15√3 เมตร'],
+      answer: 0,
+      hint: 'หาความสูงรวม (ตึก+เสาธง) ด้วย tan 60° แล้วลบด้วยความสูงตึกจาก tan 45°',
+      solution: 'ความสูงตึก = 30 × tan 45° = 30 เมตร\nความสูงถึงยอดเสาธง = 30 × tan 60° = 30√3 เมตร\nดังนั้นเสาธงสูง = 30√3 - 30 เมตร',
+      svg: { base: '30 ม.', a1: '45°', a2: '60°', topLabel: 'เสาธง = ?' }
+    },
+    {
+      id: 19, diff: 'hard', type: 'double_two_buildings',
+      text: 'ยืนอยู่บนยอดตึก A ซึ่งสูง 20 เมตร มองไปยังตึก B ที่อยู่ตรงข้าม เห็นโคนตึก B เป็นมุมก้ม 45° และเห็นยอดตึก B เป็นมุมเงย 60° ตึก B สูงกี่เมตร?',
+      choices: ['20√3 เมตร', '20√3 - 20 เมตร', '20 + 20√3 เมตร', '40√3 เมตร'],
+      answer: 2,
+      hint: 'ใช้มุมก้ม 45° หาระยะห่างระหว่างตึกก่อน จากนั้นใช้มุมเงย 60° หาส่วนที่ตึก B สูงกว่าตึก A',
+      solution: 'ระยะห่างระหว่างตึก d = 20 / tan 45° = 20 เมตร\nส่วนที่ตึก B สูงกว่าตึก A = 20 × tan 60° = 20√3 เมตร\nดังนั้นตึก B สูง = 20 + 20√3 เมตร',
+      svg: { hA: '20 ม.', depr: '45°', elev: '60°' }
+    },
+    {
+      id: 20, diff: 'hard', type: 'double_elev_walk',
+      text: 'เสาอากาศสูง 15√3 เมตร ในตอนเช้าเงาของเสาทอดยาวทำมุมเงย 30° ต่อมาในตอนสายเงาหดสั้นลงทำมุมเงย 60° เงาของเสาอากาศสั้นลงกี่เมตร?',
+      choices: ['15 เมตร', '20 เมตร', '30 เมตร', '45 เมตร'],
+      answer: 2,
+      hint: 'หาความยาวเงาตอนเช้า (tan 30°) และตอนสาย (tan 60°) แล้วนำมาลบกัน',
+      solution: 'เงาตอนเช้า = (15√3) / tan 30° = 15√3 × √3 = 45 เมตร\nเงาตอนสาย = (15√3) / tan 60° = (15√3) / √3 = 15 เมตร\nดังนั้นเงาสั้นลง = 45 - 15 = 30 เมตร',
+      svg: { height: '15√3 ม.', a1: '30°', a2: '60°', step: 'สั้นลง = ?' }
+    },
+
+    // --- TRIGONOMETRIC IDENTITIES: EASY (21-30) ---
+    {
+      id: 21, diff: 'easy', type: 'identity',
+      text: 'ค่าของ sin²θ + cos²θ เท่ากับข้อใด?',
+      choices: ['0', '1', '2', 'tan θ'],
+      answer: 1,
+      hint: 'ใช้เอกลักษณ์พีทาโกรัสพื้นฐานจากรูปสามเหลี่ยมมุมฉาก (a² + b² = c²)',
+      solution: 'จากรูปสามเหลี่ยมมุมฉาก sin θ = a/c และ cos θ = b/c\nจะได้ sin²θ + cos²θ = (a² + b²)/c² = c²/c² = 1',
+      svg: { expr: 'sin²θ + cos²θ = ?', tag: 'เอกลักษณ์พีทาโกรัส', formula: 'sin²θ + cos²θ = 1' }
+    },
+    {
+      id: 22, diff: 'easy', type: 'identity',
+      text: 'นิพจน์ 1 - sin²θ มีค่าเท่ากับข้อใด?',
+      choices: ['cos θ', 'cos²θ', 'tan²θ', 'sin²θ'],
+      answer: 1,
+      hint: 'ย้ายข้าง sin²θ จากเอกลักษณ์ sin²θ + cos²θ = 1',
+      solution: 'จาก sin²θ + cos²θ = 1\nย้ายข้าง sin²θ จะได้ cos²θ = 1 - sin²θ',
+      svg: { expr: '1 - sin²θ = ?', tag: 'เอกลักษณ์พีทาโกรัส', formula: 'cos²θ = 1 - sin²θ' }
+    },
+    {
+      id: 23, diff: 'easy', type: 'identity',
+      text: 'นิพจน์ 1 - cos²θ มีค่าเท่ากับข้อใด?',
+      choices: ['sin²θ', 'cos²θ', 'sec²θ', '1'],
+      answer: 0,
+      hint: 'ย้ายข้าง cos²θ จากเอกลักษณ์ sin²θ + cos²θ = 1',
+      solution: 'จาก sin²θ + cos²θ = 1\nย้ายข้าง cos²θ จะได้ sin²θ = 1 - cos²θ',
+      svg: { expr: '1 - cos²θ = ?', tag: 'เอกลักษณ์พีทาโกรัส', formula: 'sin²θ = 1 - cos²θ' }
+    },
+    {
+      id: 24, diff: 'easy', type: 'identity',
+      text: 'อัตราส่วน sin θ / cos θ เท่ากับข้อใด? (เมื่อ cos θ ≠ 0)',
+      choices: ['cot θ', 'sec θ', 'tan θ', 'csc θ'],
+      answer: 2,
+      hint: 'ใช้เอกลักษณ์อัตราส่วนของ tan θ',
+      solution: 'จาก sin θ = ข้าม/ฉาก และ cos θ = ชิด/ฉาก\nจะได้ sin θ / cos θ = ข้าม/ชิด = tan θ',
+      svg: { expr: 'sin θ / cos θ = ?', tag: 'เอกลักษณ์อัตราส่วน', formula: 'tan θ = sin θ / cos θ' }
+    },
+    {
+      id: 25, diff: 'easy', type: 'identity',
+      text: 'อัตราส่วน cos θ / sin θ เท่ากับข้อใด? (เมื่อ sin θ ≠ 0)',
+      choices: ['tan θ', 'cot θ', 'sec θ', 'csc θ'],
+      answer: 1,
+      hint: 'เป็นส่วนกลับของ tan θ = sin θ / cos θ',
+      solution: 'เนื่องจาก cot θ = 1 / tan θ\nจะได้ cot θ = cos θ / sin θ',
+      svg: { expr: 'cos θ / sin θ = ?', tag: 'เอกลักษณ์อัตราส่วน', formula: 'cot θ = cos θ / sin θ' }
+    },
+    {
+      id: 26, diff: 'easy', type: 'identity',
+      text: 'ค่าของ sin θ · csc θ เท่ากับข้อใด? (เมื่อ sin θ ≠ 0)',
+      choices: ['0', '1', 'sin²θ', 'cos θ'],
+      answer: 1,
+      hint: 'csc θ เป็นส่วนกลับของ sin θ (csc θ = 1 / sin θ)',
+      solution: 'จาก csc θ = 1 / sin θ\nจะได้ sin θ · csc θ = sin θ · (1 / sin θ) = 1',
+      svg: { expr: 'sin θ · csc θ = ?', tag: 'เอกลักษณ์ส่วนกลับ', formula: 'csc θ = 1 / sin θ' }
+    },
+    {
+      id: 27, diff: 'easy', type: 'identity',
+      text: 'ค่าของ tan θ · cot θ เท่ากับข้อใด?',
+      choices: ['1', '0', 'tan²θ', 'sin θ'],
+      answer: 0,
+      hint: 'cot θ เป็นส่วนกลับของ tan θ (cot θ = 1 / tan θ)',
+      solution: 'จาก cot θ = 1 / tan θ\nจะได้ tan θ · cot θ = tan θ · (1 / tan θ) = 1',
+      svg: { expr: 'tan θ · cot θ = ?', tag: 'เอกลักษณ์ส่วนกลับ', formula: 'cot θ = 1 / tan θ' }
+    },
+    {
+      id: 28, diff: 'easy', type: 'identity',
+      text: 'ค่าของ 1 + tan²θ เท่ากับข้อใด?',
+      choices: ['csc²θ', 'sec²θ', 'cot²θ', '1'],
+      answer: 1,
+      hint: 'นำ cos²θ หารตลอดสมการ sin²θ + cos²θ = 1',
+      solution: 'จาก sin²θ + cos²θ = 1\nหารตลอดด้วย cos²θ จะได้ tan²θ + 1 = 1/cos²θ = sec²θ',
+      svg: { expr: '1 + tan²θ = ?', tag: 'เอกลักษณ์พีทาโกรัส', formula: '1 + tan²θ = sec²θ' }
+    },
+    {
+      id: 29, diff: 'easy', type: 'identity',
+      text: 'ค่าของ 1 + cot²θ เท่ากับข้อใด?',
+      choices: ['sec²θ', 'tan²θ', 'csc²θ', 'sin²θ'],
+      answer: 2,
+      hint: 'นำ sin²θ หารตลอดสมการ sin²θ + cos²θ = 1',
+      solution: 'จาก sin²θ + cos²θ = 1\nหารตลอดด้วย sin²θ จะได้ 1 + cot²θ = 1/sin²θ = csc²θ',
+      svg: { expr: '1 + cot²θ = ?', tag: 'เอกลักษณ์พีทาโกรัส', formula: '1 + cot²θ = csc²θ' }
+    },
+    {
+      id: 30, diff: 'easy', type: 'identity',
+      text: 'ค่าของ sin(90° - θ) เท่ากับข้อใด?',
+      choices: ['sin θ', 'cos θ', 'tan θ', 'cot θ'],
+      answer: 1,
+      hint: 'ใช้เอกลักษณ์มุมประกอบมุมฉาก (Co-function Identity)',
+      solution: 'ในรูปสามเหลี่ยมมุมฉาก มุมแหลมสองมุมรวมกันได้ 90°\nด้านตรงข้ามมุม (90° - θ) คือด้านประชิดมุม θ\nดังนั้น sin(90° - θ) = cos θ',
+      svg: { expr: 'sin(90° - θ) = ?', tag: 'เอกลักษณ์มุมประกอบ 90°', formula: 'sin(90° - θ) = cos θ' }
+    },
+
+    // --- TRIGONOMETRIC IDENTITIES: MEDIUM (31-40) ---
+    {
+      id: 31, diff: 'medium', type: 'identity',
+      text: 'ค่าของ sin²25° + cos²25° + 4 เท่ากับเท่าใด?',
+      choices: ['4', '5', '6', '25'],
+      answer: 1,
+      hint: 'เอกลักษณ์ sin²θ + cos²θ = 1 เป็นจริงสำหรับทุกขนาดมุม θ',
+      solution: 'เนื่องจาก sin²25° + cos²25° = 1\nดังนั้น 1 + 4 = 5',
+      svg: { expr: 'sin²25° + cos²25° + 4 = ?', tag: 'เอกลักษณ์พีทาโกรัส', formula: 'sin²25° + cos²25° = 1' }
+    },
+    {
+      id: 32, diff: 'medium', type: 'identity',
+      text: 'ค่าของ sec²θ - tan²θ เท่ากับข้อใด?',
+      choices: ['0', '1', '-1', 'cos²θ'],
+      answer: 1,
+      hint: 'จัดรูปจากเอกลักษณ์ 1 + tan²θ = sec²θ',
+      solution: 'จาก 1 + tan²θ = sec²θ\nย้าย tan²θ ไปลบฝั่งขวา จะได้ sec²θ - tan²θ = 1',
+      svg: { expr: 'sec²θ - tan²θ = ?', tag: 'เอกลักษณ์พีทาโกรัส', formula: 'sec²θ - tan²θ = 1' }
+    },
+    {
+      id: 33, diff: 'medium', type: 'identity',
+      text: 'ค่าของ csc²θ - cot²θ เท่ากับข้อใด?',
+      choices: ['1', '0', 'sin²θ', '2'],
+      answer: 0,
+      hint: 'จัดรูปจากเอกลักษณ์ 1 + cot²θ = csc²θ',
+      solution: 'จาก 1 + cot²θ = csc²θ\nย้าย cot²θ ไปลบฝั่งขวา จะได้ csc²θ - cot²θ = 1',
+      svg: { expr: 'csc²θ - cot²θ = ?', tag: 'เอกลักษณ์พีทาโกรัส', formula: 'csc²θ - cot²θ = 1' }
+    },
+    {
+      id: 34, diff: 'medium', type: 'identity',
+      text: 'ค่าของ tan θ · cos θ เท่ากับข้อใด?',
+      choices: ['cos θ', 'sin θ', '1', 'cot θ'],
+      answer: 1,
+      hint: 'เปลี่ยน tan θ ให้เป็น sin θ / cos θ แล้วตัดทอน',
+      solution: 'แทน tan θ = sin θ / cos θ\nจะได้ (sin θ / cos θ) · cos θ = sin θ',
+      svg: { expr: 'tan θ · cos θ = ?', tag: 'จัดรูปด้วยเอกลักษณ์', formula: 'tan θ = sin θ / cos θ' }
+    },
+    {
+      id: 35, diff: 'medium', type: 'identity',
+      text: 'ค่าของ cot θ · sin θ เท่ากับข้อใด?',
+      choices: ['sin θ', 'tan θ', 'cos θ', 'sec θ'],
+      answer: 2,
+      hint: 'เปลี่ยน cot θ ให้เป็น cos θ / sin θ แล้วตัดทอน',
+      solution: 'แทน cot θ = cos θ / sin θ\nจะได้ (cos θ / sin θ) · sin θ = cos θ',
+      svg: { expr: 'cot θ · sin θ = ?', tag: 'จัดรูปด้วยเอกลักษณ์', formula: 'cot θ = cos θ / sin θ' }
+    },
+    {
+      id: 36, diff: 'medium', type: 'identity',
+      text: 'นิพจน์ (sin θ + cos θ)² กระจายและจัดรูปได้เท่ากับข้อใด?',
+      choices: ['1', '1 + sin θ cos θ', '1 + 2 sin θ cos θ', '2 sin θ cos θ'],
+      answer: 2,
+      hint: 'ใช้สูตรกำลังสองสมบูรณ์ (a + b)² = a² + 2ab + b² ร่วมกับ sin²θ + cos²θ = 1',
+      solution: '(sin θ + cos θ)² = sin²θ + 2 sin θ cos θ + cos²θ\n= (sin²θ + cos²θ) + 2 sin θ cos θ\n= 1 + 2 sin θ cos θ',
+      svg: { expr: '(sin θ + cos θ)² = ?', tag: 'กำลังสองสมบูรณ์ + เอกลักษณ์', formula: 'sin²θ + cos²θ = 1' }
+    },
+    {
+      id: 37, diff: 'medium', type: 'identity',
+      text: 'นิพจน์ (1 - sin θ)(1 + sin θ) เท่ากับข้อใด?',
+      choices: ['cos²θ', 'sin²θ', '1 - 2 sin θ', 'sec²θ'],
+      answer: 0,
+      hint: 'ใช้ผลต่างกำลังสอง (1 - a)(1 + a) = 1 - a² แล้วแทนด้วยเอกลักษณ์พีทาโกรัส',
+      solution: '(1 - sin θ)(1 + sin θ) = 1 - sin²θ\nจากเอกลักษณ์ 1 - sin²θ = cos²θ',
+      svg: { expr: '(1 - sin θ)(1 + sin θ) = ?', tag: 'ผลต่างกำลังสอง', formula: '1 - sin²θ = cos²θ' }
+    },
+    {
+      id: 38, diff: 'medium', type: 'identity',
+      text: 'ค่าของ sin²20° + sin²70° เท่ากับเท่าใด?',
+      choices: ['0', '1/2', '1', '2'],
+      answer: 2,
+      hint: 'เปลี่ยน sin 70° = sin(90° - 20°) = cos 20° แล้วใช้เอกลักษณ์พีทาโกรัส',
+      solution: 'เนื่องจาก 70° = 90° - 20° จะได้ sin 70° = cos 20°\nดังนั้น sin²20° + sin²70° = sin²20° + cos²20° = 1',
+      svg: { expr: 'sin²20° + sin²70° = ?', tag: 'มุมประกอบ 90° + พีทาโกรัส', formula: 'sin 70° = cos 20°' }
+    },
+    {
+      id: 39, diff: 'medium', type: 'identity',
+      text: 'นิพจน์ sin²θ / (1 - cos θ) (เมื่อ cos θ ≠ 1) จัดรูปอย่างง่ายได้เท่ากับข้อใด?',
+      choices: ['1 - cos θ', '1 + cos θ', '1 + sin θ', 'cos θ'],
+      answer: 1,
+      hint: 'เปลี่ยน sin²θ เป็น 1 - cos²θ แล้วแยกตัวประกอบผลต่างกำลังสอง',
+      solution: 'sin²θ / (1 - cos θ) = (1 - cos²θ) / (1 - cos θ)\n= (1 - cos θ)(1 + cos θ) / (1 - cos θ)\n= 1 + cos θ',
+      svg: { expr: 'sin²θ / (1 - cos θ) = ?', tag: 'แยกตัวประกอบเอกลักษณ์', formula: 'sin²θ = (1-cos θ)(1+cos θ)' }
+    },
+    {
+      id: 40, diff: 'medium', type: 'identity',
+      text: 'ค่าของ 3 sin²θ + 3 cos²θ - 1 เท่ากับเท่าใด?',
+      choices: ['1', '2', '3', '4'],
+      answer: 1,
+      hint: 'ดึงตัวร่วม 3 ออกหน้าวงเล็บ (sin²θ + cos²θ)',
+      solution: '3 sin²θ + 3 cos²θ - 1 = 3(sin²θ + cos²θ) - 1\n= 3(1) - 1 = 2',
+      svg: { expr: '3 sin²θ + 3 cos²θ - 1 = ?', tag: 'ดึงตัวร่วมเอกลักษณ์', formula: '3(sin²θ + cos²θ) - 1' }
+    },
+
+    // --- TRIGONOMETRIC IDENTITIES: HARD (41-50) ---
+    {
+      id: 41, diff: 'hard', type: 'identity',
+      text: 'นิพจน์ (sin θ + cos θ)² + (sin θ - cos θ)² มีค่าเท่ากับข้อใด?',
+      choices: ['1', '2', '4 sin θ cos θ', '2 sin²θ'],
+      answer: 1,
+      hint: 'กระจายกำลังสองทั้งสองวงเล็บ พจน์กลาง +2 sin θ cos θ และ -2 sin θ cos θ จะหักล้างกัน',
+      solution: '(sin θ + cos θ)² = 1 + 2 sin θ cos θ\n(sin θ - cos θ)² = 1 - 2 sin θ cos θ\nนำมาบวกกันจะได้ (1 + 2 sin θ cos θ) + (1 - 2 sin θ cos θ) = 2',
+      svg: { expr: '(sin θ + cos θ)² + (sin θ - cos θ)²', tag: 'จัดรูปเอกลักษณ์ขั้นสูง', formula: 'พจน์กลาง ±2sin θ cos θ หักล้างกัน' }
+    },
+    {
+      id: 42, diff: 'hard', type: 'identity',
+      text: 'นิพจน์ sin⁴θ - cos⁴θ มีค่าเท่ากับข้อใด?',
+      choices: ['1', 'sin²θ - cos²θ', '2 sin²θ', 'sin θ - cos θ'],
+      answer: 1,
+      hint: 'แยกตัวประกอบผลต่างกำลังสอง: a⁴ - b⁴ = (a² - b²)(a² + b²)',
+      solution: 'sin⁴θ - cos⁴θ = (sin²θ - cos²θ)(sin²θ + cos²θ)\nเนื่องจาก sin²θ + cos²θ = 1\nดังนั้น sin⁴θ - cos⁴θ = sin²θ - cos²θ',
+      svg: { expr: 'sin⁴θ - cos⁴θ = ?', tag: 'ผลต่างกำลังสี่', formula: '(sin²θ - cos²θ)(sin²θ + cos²θ)' }
+    },
+    {
+      id: 43, diff: 'hard', type: 'identity',
+      text: 'นิพจน์ tan θ + cot θ จัดรูปได้เท่ากับข้อใด?',
+      choices: ['sec θ csc θ', 'sin θ cos θ', '1', 'sec²θ'],
+      answer: 0,
+      hint: 'เปลี่ยนเป็น sin θ / cos θ + cos θ / sin θ แล้วทำตัวส่วนให้เท่ากัน',
+      solution: 'tan θ + cot θ = (sin θ / cos θ) + (cos θ / sin θ)\n= (sin²θ + cos²θ) / (sin θ cos θ)\n= 1 / (sin θ cos θ) = sec θ csc θ',
+      svg: { expr: 'tan θ + cot θ = ?', tag: 'รวมเศษส่วนตรีโกณมิติ', formula: '1 / (sin θ cos θ) = sec θ csc θ' }
+    },
+    {
+      id: 44, diff: 'hard', type: 'identity',
+      text: 'นิพจน์ 1/(1 + sin θ) + 1/(1 - sin θ) จัดรูปได้เท่ากับข้อใด?',
+      choices: ['2 cos²θ', '2 sec²θ', '2 csc²θ', 'sec²θ'],
+      answer: 1,
+      hint: 'ทำตัวส่วนให้เท่ากันเป็น (1 + sin θ)(1 - sin θ) = 1 - sin²θ = cos²θ',
+      solution: '1/(1 + sin θ) + 1/(1 - sin θ) = [(1 - sin θ) + (1 + sin θ)] / (1 - sin²θ)\n= 2 / cos²θ = 2 sec²θ',
+      svg: { expr: '1/(1+sin θ) + 1/(1-sin θ)', tag: 'รวมเศษส่วนเอกลักษณ์', formula: '2 / (1 - sin²θ) = 2 / cos²θ' }
+    },
+    {
+      id: 45, diff: 'hard', type: 'identity',
+      text: 'กำหนดให้ sin θ + cos θ = 5/4 แล้วค่าของ sin θ cos θ เท่ากับข้อใด?',
+      choices: ['9 / 32', '9 / 16', '3 / 8', '5 / 16'],
+      answer: 0,
+      hint: 'ยกกำลังสองทั้งสองข้างของสมการ sin θ + cos θ = 5/4 แล้วแทน sin²θ + cos²θ = 1',
+      solution: 'ยกกำลังสองทั้งสองข้าง: (sin θ + cos θ)² = 25/16\n1 + 2 sin θ cos θ = 25/16\n2 sin θ cos θ = 25/16 - 1 = 9/16\nดังนั้น sin θ cos θ = 9/32',
+      svg: { expr: 'sin θ + cos θ = 5/4  ⇒  sin θ cos θ = ?', tag: 'แก้สมการด้วยเอกลักษณ์', formula: '1 + 2 sin θ cos θ = 25/16' }
+    },
+    {
+      id: 46, diff: 'hard', type: 'identity',
+      text: 'นิพจน์ sin θ / (1 + cos θ) + (1 + cos θ) / sin θ จัดรูปได้เท่ากับข้อใด?',
+      choices: ['2 sec θ', '2 csc θ', '2 tan θ', '2 sin θ'],
+      answer: 1,
+      hint: 'ทำตัวส่วนร่วมเป็น sin θ(1 + cos θ) แล้วใช้ sin²θ + cos²θ = 1 ที่ตัวเศษ',
+      solution: 'ตัวเศษ = sin²θ + (1 + cos θ)² = sin²θ + 1 + 2 cos θ + cos²θ\n= 2 + 2 cos θ = 2(1 + cos θ)\nหารด้วย sin θ(1 + cos θ) จะได้ 2 / sin θ = 2 csc θ',
+      svg: { expr: 'sin θ/(1+cos θ) + (1+cos θ)/sin θ', tag: 'พิสูจน์เอกลักษณ์', formula: '2(1 + cos θ) / [sin θ(1 + cos θ)]' }
+    },
+    {
+      id: 47, diff: 'hard', type: 'identity',
+      text: 'กำหนดให้ sec θ - tan θ = 1/3 แล้วค่าของ sec θ + tan θ เท่ากับเท่าใด?',
+      choices: ['1 / 3', '2', '3', '9'],
+      answer: 2,
+      hint: 'ใช้เอกลักษณ์ sec²θ - tan²θ = (sec θ - tan θ)(sec θ + tan θ) = 1',
+      solution: 'จาก sec²θ - tan²θ = 1\nแยกตัวประกอบได้ (sec θ - tan θ)(sec θ + tan θ) = 1\nแทนค่า (1/3)(sec θ + tan θ) = 1\nดังนั้น sec θ + tan θ = 3',
+      svg: { expr: 'sec θ - tan θ = 1/3  ⇒  sec θ + tan θ = ?', tag: 'ผลต่างกำลังสอง sec & tan', formula: '(sec θ - tan θ)(sec θ + tan θ) = 1' }
+    },
+    {
+      id: 48, diff: 'hard', type: 'identity',
+      text: 'นิพจน์ cos θ / (1 - sin θ) - tan θ จัดรูปได้เท่ากับข้อใด?',
+      choices: ['sec θ', 'csc θ', 'sin θ', '1'],
+      answer: 0,
+      hint: 'เปลี่ยน tan θ = sin θ / cos θ แล้วรวมเศษส่วนด้วยตัวส่วนร่วม cos θ(1 - sin θ)',
+      solution: 'cos θ / (1 - sin θ) - sin θ / cos θ\n= [cos²θ - sin θ(1 - sin θ)] / [cos θ(1 - sin θ)]\n= (cos²θ + sin²θ - sin θ) / [cos θ(1 - sin θ)]\n= (1 - sin θ) / [cos θ(1 - sin θ)] = 1 / cos θ = sec θ',
+      svg: { expr: 'cos θ / (1 - sin θ) - tan θ = ?', tag: 'จัดรูปเศษส่วนเอกลักษณ์', formula: 'cos²θ + sin²θ = 1' }
+    },
+    {
+      id: 49, diff: 'hard', type: 'identity',
+      text: 'ค่าของ sin²10° + sin²20° + sin²70° + sin²80° เท่ากับเท่าใด?',
+      choices: ['1', '2', '3', '4'],
+      answer: 1,
+      hint: 'จับคู่มุมที่บวกกันได้ 90°: (10° กับ 80°) และ (20° กับ 70°)',
+      solution: 'เนื่องจาก sin 80° = cos 10° และ sin 70° = cos 20°\nจะได้ (sin²10° + cos²10°) + (sin²20° + cos²20°)\n= 1 + 1 = 2',
+      svg: { expr: 'sin²10° + sin²20° + sin²70° + sin²80°', tag: 'จับคู่มุมประกอบ 90°', formula: '(sin²10°+cos²10°) + (sin²20°+cos²20°)' }
+    },
+    {
+      id: 50, diff: 'hard', type: 'identity',
+      text: 'นิพจน์ (1 + tan²θ)cos²θ + (1 + cot²θ)sin²θ มีค่าเท่ากับเท่าใด?',
+      choices: ['1', '2', 'tan²θ + cot²θ', 'sec²θ'],
+      answer: 1,
+      hint: 'แทน 1 + tan²θ = sec²θ และ 1 + cot²θ = csc²θ แล้วคูณกับส่วนกลับ',
+      solution: '(1 + tan²θ)cos²θ = sec²θ · cos²θ = (1/cos²θ) · cos²θ = 1\n(1 + cot²θ)sin²θ = csc²θ · sin²θ = (1/sin²θ) · sin²θ = 1\nรวมกันได้ 1 + 1 = 2',
+      svg: { expr: '(1+tan²θ)cos²θ + (1+cot²θ)sin²θ', tag: 'เอกลักษณ์พีทาโกรัส + ส่วนกลับ', formula: 'sec²θ·cos²θ + csc²θ·sin²θ' }
+    }
+  ];
+
+  /* =========================================================================
+     4. PARAMETRIC 2D SVG DIAGRAM GENERATOR (With Smart Hint Highlighting)
+     ========================================================================= */
+  function renderQuestionSVG(q, highlight = false) {
+    const hi = '#f59e0b';
+    const hiW = 4;
+    const baseC = '#2563eb';
+    const subC = '#64748b';
+    const s = q.svg;
+
+    if (q.type === 'identity') {
+      const boxStroke = highlight ? hi : '#3b82f6';
+      const boxFill = highlight ? '#fffbeb' : '#eff6ff';
+      const triStroke = highlight ? hi : '#2563eb';
+      const exprFontSize = s.expr.length > 32 ? 13 : s.expr.length > 24 ? 15 : 17;
+      return `<svg viewBox="0 0 460 190" xmlns="http://www.w3.org/2000/svg">
+        <rect width="460" height="190" fill="#f8fafc" rx="10"/>
+        <!-- Left: Reference Right Triangle -->
+        <polygon points="28,150 148,150 148,54" fill="${highlight ? '#fef3c7' : '#dbeafe'}" stroke="${triStroke}" stroke-width="${highlight ? 3.2 : 2.2}"/>
+        <rect x="136" y="138" width="12" height="12" fill="none" stroke="${triStroke}" stroke-width="1.8"/>
+        <path d="M 58,150 A 30,30 0 0,0 53,131" fill="none" stroke="#ea580c" stroke-width="2.2"/>
+        <text x="64" y="143" font-size="13" font-weight="700" fill="#ea580c">θ</text>
+        <text x="88" y="168" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">ชิด (b)</text>
+        <text x="155" y="106" font-size="12" font-weight="600" fill="#334155">ข้าม (a)</text>
+        <text x="74" y="92" font-size="12" font-weight="600" fill="#1e40af" text-anchor="middle" transform="rotate(-38, 74, 92)">ฉาก (c)</text>
+        <text x="88" y="34" font-size="12" font-weight="700" fill="#475569" text-anchor="middle">a² + b² = c²</text>
+        <!-- Right: Identity Expression Card -->
+        <rect x="200" y="24" width="242" height="142" rx="12" fill="${boxFill}" stroke="${boxStroke}" stroke-width="${highlight ? 3 : 2}"/>
+        <rect x="216" y="36" width="210" height="24" rx="12" fill="${highlight ? '#f59e0b' : '#2563eb'}"/>
+        <text x="321" y="52" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">${s.tag}</text>
+        <text x="321" y="104" font-size="${exprFontSize}" font-weight="700" fill="#0f172a" text-anchor="middle">${s.expr}</text>
+        ${highlight
+          ? `<rect x="214" y="124" width="214" height="28" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+             <text x="321" y="142" font-size="12" font-weight="700" fill="#b45309" text-anchor="middle">💡 ${s.formula}</text>`
+          : `<text x="321" y="142" font-size="12" fill="#64748b" text-anchor="middle">ใช้เอกลักษณ์ตรีโกณมิติในการจัดรูป/หาค่า</text>`}
+      </svg>`;
+    }
+
+    if (q.type === 'elev_basic') {
+      const hC = highlight && s.highlight.includes('height') ? hi : '#1e40af';
+      const bC = highlight && s.highlight.includes('base') ? hi : '#334155';
+      const yC = highlight && s.highlight.includes('hyp') ? hi : '#7c3aed';
+      const aC = highlight ? hi : '#ea580c';
+      return `<svg viewBox="0 0 460 190" xmlns="http://www.w3.org/2000/svg">
+        <rect width="460" height="190" fill="#f8fafc" rx="10"/>
+        <line x1="30" y1="158" x2="430" y2="158" stroke="#94a3b8" stroke-width="2"/>
+        <!-- Triangle fill -->
+        <polygon points="90,158 340,158 340,38" fill="${highlight ? '#fef3c7' : '#eff6ff'}" opacity="0.7"/>
+        <!-- Sides -->
+        <line x1="90" y1="158" x2="340" y2="158" stroke="${bC}" stroke-width="${highlight && s.highlight.includes('base') ? hiW : 2.5}"/>
+        <line x1="340" y1="158" x2="340" y2="38" stroke="${hC}" stroke-width="${highlight && s.highlight.includes('height') ? hiW : 3}"/>
+        <line x1="90" y1="158" x2="340" y2="38" stroke="${yC}" stroke-width="${highlight && s.highlight.includes('hyp') ? hiW : 2.5}" stroke-dasharray="${s.hyp ? '' : '6,4'}"/>
+        <!-- Right angle -->
+        <rect x="326" y="144" width="14" height="14" fill="none" stroke="#1e40af" stroke-width="2"/>
+        <!-- Angle arc -->
+        <path d="M 134,158 A 44,44 0 0,0 128,139" fill="none" stroke="${aC}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <text x="140" y="150" font-size="14" font-weight="700" fill="${aC}">${s.angle}</text>
+        <!-- Observer & Object -->
+        <circle cx="90" cy="158" r="4.5" fill="#0f172a"/>
+        <text x="340" y="26" font-size="13" font-weight="700" fill="#1e293b" text-anchor="middle">${s.obj}</text>
+        ${s.base ? `<text x="215" y="177" font-size="14" font-weight="700" fill="${bC}" text-anchor="middle">${s.base}</text>` : ''}
+        ${s.height ? `<text x="352" y="102" font-size="14" font-weight="700" fill="${hC}">${s.height}</text>` : ''}
+        ${s.hyp ? `<text x="200" y="88" font-size="14" font-weight="700" fill="${yC}" text-anchor="middle" transform="rotate(-25.5, 200, 88)">${s.hyp}</text>` : ''}
+      </svg>`;
+    }
+
+    if (q.type === 'depr_basic') {
+      const hC = highlight && s.highlight.includes('height') ? hi : '#1e40af';
+      const bC = highlight && s.highlight.includes('base') ? hi : '#334155';
+      const yC = highlight && s.highlight.includes('hyp') ? hi : '#7c3aed';
+      const aC = highlight ? hi : '#dc2626';
+      return `<svg viewBox="0 0 460 190" xmlns="http://www.w3.org/2000/svg">
+        <rect width="460" height="190" fill="#f8fafc" rx="10"/>
+        <line x1="30" y1="158" x2="430" y2="158" stroke="#94a3b8" stroke-width="2"/>
+        <!-- Eye level dashed -->
+        <line x1="115" y1="40" x2="380" y2="40" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,4"/>
+        <text x="315" y="32" font-size="11" fill="#64748b">เส้นระดับสายตา</text>
+        <polygon points="115,40 115,158 355,158" fill="${highlight ? '#fef3c7' : '#eff6ff'}" opacity="0.7"/>
+        <!-- Sides -->
+        <line x1="115" y1="40" x2="115" y2="158" stroke="${hC}" stroke-width="${highlight && s.highlight.includes('height') ? hiW : 3}"/>
+        <line x1="115" y1="158" x2="355" y2="158" stroke="${bC}" stroke-width="${highlight && s.highlight.includes('base') ? hiW : 2.5}"/>
+        <line x1="115" y1="40" x2="355" y2="158" stroke="${yC}" stroke-width="${highlight && s.highlight.includes('hyp') ? hiW : 2.5}"/>
+        <rect x="115" y="144" width="14" height="14" fill="none" stroke="#1e40af" stroke-width="2"/>
+        <!-- Depression angle arc -->
+        <path d="M 162,40 A 47,47 0 0,1 157,60" fill="none" stroke="${aC}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <text x="168" y="56" font-size="14" font-weight="700" fill="${aC}">มุมก้ม ${s.angle}</text>
+        <!-- Alternate interior angle -->
+        <path d="M 310,158 A 45,45 0 0,1 315,138" fill="none" stroke="${aC}" stroke-width="2" stroke-dasharray="3,2"/>
+        <text x="275" y="150" font-size="12" font-weight="600" fill="${aC}">${s.angle}</text>
+        <text x="115" y="28" font-size="13" font-weight="700" fill="#1e293b" text-anchor="middle">${s.obj}</text>
+        <circle cx="355" cy="158" r="5" fill="#ef4444"/>
+        <text x="365" y="154" font-size="13" font-weight="700" fill="#1e293b">${s.target}</text>
+        ${s.height ? `<text x="103" y="104" font-size="14" font-weight="700" fill="${hC}" text-anchor="end">${s.height}</text>` : ''}
+        ${s.base ? `<text x="235" y="177" font-size="14" font-weight="700" fill="${bC}" text-anchor="middle">${s.base}</text>` : ''}
+        ${s.hyp ? `<text x="248" y="92" font-size="14" font-weight="700" fill="${yC}" text-anchor="middle" transform="rotate(26, 248, 92)">${s.hyp}</text>` : ''}
+      </svg>`;
+    }
+
+    if (q.type === 'elev_eye') {
+      const hC = highlight && s.highlight.includes('height') ? hi : '#1e40af';
+      const bC = highlight && s.highlight.includes('base') ? hi : '#334155';
+      const yC = highlight && s.highlight.includes('hyp') ? hi : '#7c3aed';
+      const aC = highlight ? hi : '#ea580c';
+      return `<svg viewBox="0 0 460 195" xmlns="http://www.w3.org/2000/svg">
+        <rect width="460" height="195" fill="#f8fafc" rx="10"/>
+        <line x1="30" y1="168" x2="430" y2="168" stroke="#94a3b8" stroke-width="2"/>
+        <!-- Observer height -->
+        <line x1="90" y1="168" x2="90" y2="132" stroke="#0f172a" stroke-width="3"/>
+        <circle cx="90" cy="126" r="5" fill="#0f172a"/>
+        <text x="78" y="154" font-size="12" font-weight="700" fill="#0f172a" text-anchor="end">${s.eye}</text>
+        <!-- Eye level line -->
+        <polygon points="90,132 340,132 340,34" fill="${highlight ? '#fef3c7' : '#eff6ff'}" opacity="0.75"/>
+        <line x1="90" y1="132" x2="340" y2="132" stroke="${bC}" stroke-width="${highlight && s.highlight.includes('base') ? hiW : 2}" stroke-dasharray="5,4"/>
+        <!-- Object full height -->
+        <line x1="340" y1="168" x2="340" y2="132" stroke="#10b981" stroke-width="3"/>
+        <line x1="340" y1="132" x2="340" y2="34" stroke="${hC}" stroke-width="${highlight && s.highlight.includes('height') ? hiW : 3}"/>
+        <line x1="90" y1="132" x2="340" y2="34" stroke="${yC}" stroke-width="${highlight && s.highlight.includes('hyp') ? hiW : 2.5}"/>
+        <rect x="327" y="119" width="13" height="13" fill="none" stroke="#1e40af" stroke-width="2"/>
+        <path d="M 135,132 A 45,45 0 0,0 130,115" fill="none" stroke="${aC}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <text x="142" y="124" font-size="14" font-weight="700" fill="${aC}">${s.angle}</text>
+        <text x="340" y="22" font-size="13" font-weight="700" fill="#1e293b" text-anchor="middle">${s.obj}</text>
+        <text x="352" y="88" font-size="14" font-weight="700" fill="${hC}">${s.height}</text>
+        <text x="352" y="155" font-size="12" font-weight="700" fill="#059669">+ ${s.eye}</text>
+        ${s.base ? `<text x="215" y="185" font-size="14" font-weight="700" fill="${bC}" text-anchor="middle">${s.base}</text>` : ''}
+        ${s.hyp ? `<text x="208" y="75" font-size="14" font-weight="700" fill="${yC}" text-anchor="middle" transform="rotate(-21.5, 208, 75)">${s.hyp}</text>` : ''}
+      </svg>`;
+    }
+
+    if (q.type === 'double_depr_same') {
+      const c1 = highlight ? hi : '#2563eb';
+      const c2 = highlight ? '#ea580c' : '#7c3aed';
+      return `<svg viewBox="0 0 460 195" xmlns="http://www.w3.org/2000/svg">
+        <rect width="460" height="195" fill="#f8fafc" rx="10"/>
+        <line x1="30" y1="160" x2="435" y2="160" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="95" y1="36" x2="420" y2="36" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,4"/>
+        <line x1="95" y1="36" x2="95" y2="160" stroke="#1e40af" stroke-width="3.5"/>
+        <line x1="95" y1="36" x2="215" y2="160" stroke="${c1}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <line x1="95" y1="36" x2="385" y2="160" stroke="${c2}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <rect x="95" y="147" width="13" height="13" fill="none" stroke="#1e40af" stroke-width="2"/>
+        <text x="84" y="102" font-size="14" font-weight="700" fill="#1e40af" text-anchor="end">${s.height}</text>
+        <text x="155" y="54" font-size="12" font-weight="700" fill="${c2}">มุมก้ม ${s.a2}</text>
+        <text x="128" y="88" font-size="12" font-weight="700" fill="${c1}">${s.a1}</text>
+        <circle cx="215" cy="160" r="5" fill="${c1}"/><text x="215" y="179" font-size="13" font-weight="700" fill="${c1}" text-anchor="middle">${s.t1}</text>
+        <circle cx="385" cy="160" r="5" fill="${c2}"/><text x="385" y="179" font-size="13" font-weight="700" fill="${c2}" text-anchor="middle">${s.t2}</text>
+        <text x="300" y="152" font-size="13" font-weight="700" fill="#dc2626" text-anchor="middle">ระยะห่าง = ?</text>
+      </svg>`;
+    }
+
+    if (q.type === 'double_depr_opp') {
+      const c1 = highlight ? hi : '#2563eb';
+      const c2 = highlight ? '#ea580c' : '#7c3aed';
+      return `<svg viewBox="0 0 460 195" xmlns="http://www.w3.org/2000/svg">
+        <rect width="460" height="195" fill="#f8fafc" rx="10"/>
+        <line x1="25" y1="160" x2="435" y2="160" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="50" y1="38" x2="410" y2="38" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,4"/>
+        <line x1="210" y1="38" x2="210" y2="160" stroke="#1e40af" stroke-width="3.5"/>
+        <line x1="210" y1="38" x2="90" y2="160" stroke="${c1}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <line x1="210" y1="38" x2="390" y2="160" stroke="${c2}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <text x="218" y="106" font-size="13" font-weight="700" fill="#1e40af">${s.height}</text>
+        <text x="155" y="55" font-size="12" font-weight="700" fill="${c1}" text-anchor="end">มุมก้ม ${s.a1}</text>
+        <text x="265" y="55" font-size="12" font-weight="700" fill="${c2}">มุมก้ม ${s.a2}</text>
+        <circle cx="90" cy="160" r="5" fill="${c1}"/><text x="90" y="179" font-size="13" font-weight="700" fill="${c1}" text-anchor="middle">${s.t1}</text>
+        <circle cx="390" cy="160" r="5" fill="${c2}"/><text x="390" y="179" font-size="13" font-weight="700" fill="${c2}" text-anchor="middle">${s.t2}</text>
+        <text x="150" y="152" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">d₁</text>
+        <text x="300" y="152" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">d₂</text>
+      </svg>`;
+    }
+
+    if (q.type === 'double_elev_walk') {
+      const c1 = highlight ? hi : '#2563eb';
+      const c2 = highlight ? '#ea580c' : '#7c3aed';
+      return `<svg viewBox="0 0 460 195" xmlns="http://www.w3.org/2000/svg">
+        <rect width="460" height="195" fill="#f8fafc" rx="10"/>
+        <line x1="25" y1="158" x2="435" y2="158" stroke="#94a3b8" stroke-width="2"/>
+        <line x1="360" y1="158" x2="360" y2="34" stroke="#1e40af" stroke-width="3.5"/>
+        <line x1="70" y1="158" x2="360" y2="34" stroke="${c1}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <line x1="230" y1="158" x2="360" y2="34" stroke="${c2}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <rect x="347" y="145" width="13" height="13" fill="none" stroke="#1e40af" stroke-width="2"/>
+        <text x="115" y="150" font-size="14" font-weight="700" fill="${c1}">${s.a1}</text>
+        <text x="262" y="150" font-size="14" font-weight="700" fill="${c2}">${s.a2}</text>
+        <text x="150" y="177" font-size="14" font-weight="700" fill="#dc2626" text-anchor="middle">${s.step}</text>
+        <text x="295" y="177" font-size="13" font-weight="600" fill="#475569" text-anchor="middle">x</text>
+        <text x="372" y="100" font-size="14" font-weight="700" fill="#1e40af">${s.height}</text>
+      </svg>`;
+    }
+
+    if (q.type === 'double_elev_stack') {
+      const c1 = highlight ? hi : '#2563eb';
+      const c2 = highlight ? '#ea580c' : '#dc2626';
+      return `<svg viewBox="0 0 460 195" xmlns="http://www.w3.org/2000/svg">
+        <rect width="460" height="195" fill="#f8fafc" rx="10"/>
+        <line x1="30" y1="162" x2="430" y2="162" stroke="#94a3b8" stroke-width="2"/>
+        <!-- Building + Flagpole -->
+        <rect x="325" y="88" width="38" height="74" fill="#cbd5e1" stroke="#334155" stroke-width="2"/>
+        <line x1="325" y1="88" x2="325" y2="28" stroke="${c2}" stroke-width="4"/>
+        <polygon points="325,28 352,36 325,44" fill="#ef4444"/>
+        <!-- Sight lines -->
+        <line x1="85" y1="162" x2="325" y2="88" stroke="${c1}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <line x1="85" y1="162" x2="325" y2="28" stroke="${c2}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+        <text x="148" y="154" font-size="13" font-weight="700" fill="${c1}">${s.a1}</text>
+        <text x="122" y="122" font-size="13" font-weight="700" fill="${c2}">${s.a2}</text>
+        <text x="205" y="180" font-size="14" font-weight="700" fill="#1e293b" text-anchor="middle">${s.base}</text>
+        <text x="372" y="62" font-size="13" font-weight="700" fill="${c2}">${s.topLabel}</text>
+        <text x="344" y="130" font-size="12" font-weight="600" fill="#334155" text-anchor="middle">ตึก</text>
+      </svg>`;
+    }
+
+    // double_two_buildings
+    const c1 = highlight ? hi : '#2563eb';
+    const c2 = highlight ? '#ea580c' : '#7c3aed';
+    return `<svg viewBox="0 0 460 195" xmlns="http://www.w3.org/2000/svg">
+      <rect width="460" height="195" fill="#f8fafc" rx="10"/>
+      <line x1="25" y1="165" x2="435" y2="165" stroke="#94a3b8" stroke-width="2"/>
+      <!-- Building A -->
+      <rect x="65" y="102" width="46" height="63" fill="#bfdbfe" stroke="#1e40af" stroke-width="2"/>
+      <text x="88" y="138" font-size="12" font-weight="700" fill="#1e3a8a" text-anchor="middle">ตึก A</text>
+      <text x="56" y="138" font-size="13" font-weight="700" fill="#1e40af" text-anchor="end">${s.hA}</text>
+      <!-- Building B -->
+      <rect x="330" y="28" width="52" height="137" fill="#fde68a" stroke="#b45309" stroke-width="2"/>
+      <text x="356" y="100" font-size="12" font-weight="700" fill="#78350f" text-anchor="middle">ตึก B = ?</text>
+      <!-- Eye level -->
+      <line x1="111" y1="102" x2="330" y2="102" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,4"/>
+      <!-- Sight lines -->
+      <line x1="111" y1="102" x2="330" y2="165" stroke="${c1}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+      <line x1="111" y1="102" x2="330" y2="28" stroke="${c2}" stroke-width="${highlight ? 3.5 : 2.5}"/>
+      <text x="160" y="94" font-size="13" font-weight="700" fill="${c2}">มุมเงย ${s.elev}</text>
+      <text x="160" y="122" font-size="13" font-weight="700" fill="${c1}">มุมก้ม ${s.depr}</text>
+      <text x="220" y="182" font-size="13" font-weight="600" fill="#334155" text-anchor="middle">ระยะห่าง d</text>
+    </svg>`;
+  }
+
+  /* =========================================================================
+     5. THREE.JS 3D BOARD, ARCHITECTURE, TOKENS, BUILDINGS & DICE
+     ========================================================================= */
+  const Scene3D = (() => {
+    let scene, camera, renderer;
+    let camTheta = Math.PI * 0.25, camPhi = 0.88, camRadius = 21;
+    let targetTheta = camTheta, targetPhi = camPhi, targetRadius = camRadius;
+    let dragging = false, lastX = 0, lastY = 0;
+
+    const tilePositions = []; // { x, z } for tiles 0..19
+    const tokenMeshes = [null, null];
+    const buildingMeshes = {}; // tileId -> THREE.Group
+    let diceMesh = null;
+    let diceAnim = null;
+    let ferrisWheelGroup = null;
+    const ferrisGondolas = [];
+    const activeTweens = [];
+
+    function getTileCoord(idx) {
+      // 20 tiles around a 6x6 perimeter (indices 0..19), spacing = 2.4
+      const step = 2.4;
+      const half = 2.5 * step; // 6.0
+      let gx = 0, gz = 0;
+      if (idx <= 5) { gx = 5 - idx; gz = 5; }
+      else if (idx <= 10) { gx = 0; gz = 5 - (idx - 5); }
+      else if (idx <= 15) { gx = idx - 10; gz = 0; }
+      else { gx = 5; gz = idx - 15; }
+      return {
+        x: gx * step - half,
+        z: gz * step - half
+      };
+    }
+
+    function makeTileTexture(tile) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const g = c.getContext('2d');
+
+      // Base card
+      g.fillStyle = '#f8fafc';
+      g.fillRect(0, 0, 256, 256);
+
+      // Header band
+      g.fillStyle = tile.color;
+      g.fillRect(0, 0, 256, 62);
+
+      // Border
+      g.strokeStyle = '#cbd5e1';
+      g.lineWidth = 8;
+      g.strokeRect(4, 4, 248, 248);
+
+      // Header tag
+      g.fillStyle = '#ffffff';
+      g.font = 'bold 24px Kanit, sans-serif';
+      g.textAlign = 'center';
+      let tag = '';
+      if (tile.type === 'start') tag = 'START';
+      else if (tile.type === 'chance') tag = 'โอกาส ?';
+      else if (tile.type === 'rest') tag = 'จุดชมวิว';
+      else tag = tile.diff === 'easy' ? 'ระดับง่าย' : tile.diff === 'medium' ? 'ระดับกลาง' : 'ระดับยาก';
+      g.fillText(tag, 128, 40);
+
+      // Tile name (wrap if needed)
+      g.fillStyle = '#0f172a';
+      g.font = 'bold 28px Kanit, sans-serif';
+      const words = tile.name;
+      if (words.length > 10) {
+        const mid = Math.ceil(words.length / 2);
+        g.fillText(words.slice(0, mid), 128, 118);
+        g.fillText(words.slice(mid), 128, 152);
+      } else {
+        g.fillText(words, 128, 134);
+      }
+
+      // Price / Sub
+      g.fillStyle = tile.type === 'landmark' ? '#059669' : '#475569';
+      g.font = 'bold 24px Kanit, sans-serif';
+      const sub = tile.type === 'landmark' ? `${tile.price} ฿` : (tile.sub || '');
+      g.fillText(sub, 128, 214);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function makeDiceFaceTexture(num) {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const g = c.getContext('2d');
+      g.fillStyle = '#ffffff';
+      g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = '#cbd5e1';
+      g.lineWidth = 6;
+      g.strokeRect(3, 3, 122, 122);
+
+      const pips = {
+        1: [[64,64]],
+        2: [[34,34],[94,94]],
+        3: [[34,34],[64,64],[94,94]],
+        4: [[34,34],[94,34],[34,94],[94,94]],
+        5: [[34,34],[94,34],[64,64],[34,94],[94,94]],
+        6: [[34,30],[94,30],[34,64],[94,64],[34,98],[94,98]]
+      };
+      g.fillStyle = num === 1 ? '#ef4444' : '#0f172a';
+      pips[num].forEach(([x,y]) => {
+        g.beginPath();
+        g.arc(x, y, 12, 0, Math.PI * 2);
+        g.fill();
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    function buildCenterScenery() {
+      const group = new THREE.Group();
+
+      // Inner grass park
+      const park = new THREE.Mesh(
+        new THREE.BoxGeometry(9.4, 0.35, 9.4),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+      );
+      park.position.y = 0.05;
+      park.receiveShadow = true;
+      group.add(park);
+
+      const lawn = new THREE.Mesh(
+        new THREE.BoxGeometry(8.8, 0.4, 8.8),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.9 })
+      );
+      lawn.position.y = 0.08;
+      lawn.receiveShadow = true;
+      group.add(lawn);
+
+      // Decorative Sea / Pond corner (for Lighthouse & Boat theme)
+      const pond = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.1, 2.1, 0.12, 24),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2, metalness: 0.2 })
+      );
+      pond.position.set(2.1, 0.25, 2.0);
+      group.add(pond);
+
+      // Tiny Boat
+      const boat = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.22, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7 })
+      );
+      boat.position.set(2.9, 0.38, 2.85);
+      boat.rotation.y = 0.5;
+      group.add(boat);
+
+      // 3D Suspension Bridge spanning the pond (สะพานแขวนพาดบ่อน้ำ)
+      const bridgeGroup = new THREE.Group();
+      bridgeGroup.position.set(2.25, 0.28, 2.05);
+      bridgeGroup.rotation.y = 0.65;
+
+      const bridgeRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4, metalness: 0.25 });
+      const deckMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+      const cableMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.5 });
+
+      // Bridge Deck & side curbs
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.12, 0.62), deckMat);
+      deck.position.y = 0.32;
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      bridgeGroup.add(deck);
+
+      [-0.29, 0.29].forEach(rz => {
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.08, 0.04), bridgeRedMat);
+        rail.position.set(0, 0.42, rz);
+        bridgeGroup.add(rail);
+      });
+
+      // Bridge approach ramps
+      [-1.95, 1.95].forEach(rx => {
+        const ramp = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.6), deckMat);
+        ramp.position.set(rx, 0.18, 0);
+        ramp.rotation.z = rx < 0 ? 0.48 : -0.48;
+        bridgeGroup.add(ramp);
+      });
+
+      // Two Suspension Towers
+      [-0.95, 0.95].forEach(tx => {
+        [-0.28, 0.28].forEach(tz => {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.55, 0.11), bridgeRedMat);
+          pillar.position.set(tx, 0.78, tz);
+          pillar.castShadow = true;
+          bridgeGroup.add(pillar);
+        });
+        [0.95, 1.42].forEach(cy => {
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.62), bridgeRedMat);
+          beam.position.set(tx, cy, 0);
+          bridgeGroup.add(beam);
+        });
+      });
+
+      // Main curved suspension cables & vertical suspenders on both sides
+      [-0.28, 0.28].forEach(cz => {
+        const curve = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(-1.82, 0.38, cz),
+          new THREE.Vector3(-0.95, 1.52, cz),
+          new THREE.Vector3(-0.45, 0.78, cz),
+          new THREE.Vector3(0, 0.56, cz),
+          new THREE.Vector3(0.45, 0.78, cz),
+          new THREE.Vector3(0.95, 1.52, cz),
+          new THREE.Vector3(1.82, 0.38, cz)
+        ]);
+        const mainCable = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.024, 6, false), cableMat);
+        bridgeGroup.add(mainCable);
+
+        // Vertical suspender wires
+        [-1.38, -0.62, -0.3, 0, 0.3, 0.62, 1.38].forEach(sx => {
+          const t = (sx + 1.82) / 3.64;
+          const pt = curve.getPoint(Math.max(0.05, Math.min(0.95, t)));
+          const h = Math.max(0.08, pt.y - 0.38);
+          const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, h, 4), cableMat);
+          wire.position.set(sx, 0.38 + h / 2, cz);
+          bridgeGroup.add(wire);
+        });
+      });
+
+      group.add(bridgeGroup);
+
+      // 3D Rotating Ferris Wheel (ชิงช้าสวรรค์หมุนได้)
+      const fwBaseGroup = new THREE.Group();
+      fwBaseGroup.position.set(2.3, 0.28, -2.0);
+      fwBaseGroup.rotation.y = -Math.PI * 0.25;
+
+      const fwFrameMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.3 });
+      const fwRimMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, metalness: 0.35 });
+      const fwAccentMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, metalness: 0.3 });
+
+      // Platform base
+      const fwPlatform = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.28, 0.16, 16),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+      );
+      fwPlatform.position.y = 0.08;
+      fwPlatform.receiveShadow = true;
+      fwBaseGroup.add(fwPlatform);
+
+      // A-frame support legs (front & back)
+      const hubY = 1.95;
+      [-0.36, 0.36].forEach(lz => {
+        [-0.72, 0.72].forEach(lx => {
+          const legLen = Math.hypot(lx, hubY - 0.12);
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, legLen, 8), fwFrameMat);
+          leg.position.set(lx * 0.5, 0.12 + (hubY - 0.12) * 0.5, lz);
+          leg.rotation.z = Math.atan2(lx, hubY - 0.12);
+          leg.castShadow = true;
+          fwBaseGroup.add(leg);
+        });
+      });
+
+      // Central axle
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.92, 12), fwAccentMat);
+      axle.rotation.x = Math.PI / 2;
+      axle.position.y = hubY;
+      fwBaseGroup.add(axle);
+
+      // Rotating Wheel Group
+      ferrisWheelGroup = new THREE.Group();
+      ferrisWheelGroup.position.y = hubY;
+      ferrisGondolas.length = 0;
+
+      const wheelRadius = 1.38;
+      [-0.22, 0.22].forEach(wz => {
+        const outerRim = new THREE.Mesh(new THREE.TorusGeometry(wheelRadius, 0.045, 8, 32), fwRimMat);
+        outerRim.position.z = wz;
+        outerRim.castShadow = true;
+        ferrisWheelGroup.add(outerRim);
+
+        const innerRim = new THREE.Mesh(new THREE.TorusGeometry(wheelRadius * 0.66, 0.025, 8, 24), fwFrameMat);
+        innerRim.position.z = wz;
+        ferrisWheelGroup.add(innerRim);
+      });
+
+      // Spokes + 8 Colorful Upright Gondolas
+      const gondolaColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6, 0xec4899, 0x06b6d4, 0xf97316];
+      const numGondolas = 8;
+      for (let i = 0; i < numGondolas; i++) {
+        const ang = (i / numGondolas) * Math.PI * 2;
+        const gx = Math.cos(ang) * wheelRadius;
+        const gy = Math.sin(ang) * wheelRadius;
+
+        // Spokes on front & back
+        [-0.22, 0.22].forEach(wz => {
+          const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, wheelRadius * 2, 6), fwFrameMat);
+          spoke.position.z = wz;
+          spoke.rotation.z = ang;
+          if (i < numGondolas / 2) ferrisWheelGroup.add(spoke);
+        });
+
+        // Cross bar holding gondola
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.48, 6), fwFrameMat);
+        bar.rotation.x = Math.PI / 2;
+        bar.position.set(gx, gy, 0);
+        ferrisWheelGroup.add(bar);
+
+        // Gondola cabin (counter-rotated in animate() so it always stays upright)
+        const cabinGroup = new THREE.Group();
+        cabinGroup.position.set(gx, gy, 0);
+
+        const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.18, 5), fwFrameMat);
+        hanger.position.y = -0.09;
+        cabinGroup.add(hanger);
+
+        const cabin = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.26, 0.34),
+          new THREE.MeshStandardMaterial({ color: gondolaColors[i], roughness: 0.35 })
+        );
+        cabin.position.y = -0.26;
+        cabin.castShadow = true;
+        cabinGroup.add(cabin);
+
+        const cabinRoof = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.05, 0.38),
+          fwFrameMat
+        );
+        cabinRoof.position.y = -0.13;
+        cabinGroup.add(cabinRoof);
+
+        ferrisWheelGroup.add(cabinGroup);
+        ferrisGondolas.push(cabinGroup);
+      }
+
+      fwBaseGroup.add(ferrisWheelGroup);
+      group.add(fwBaseGroup);
+
+      // 3D Lighthouse (ประภาคาร)
+      const lhBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.45, 0.65, 2.6, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+      );
+      lhBase.position.set(1.2, 1.5, 0.8);
+      lhBase.castShadow = true;
+      group.add(lhBase);
+
+      const lhStripe = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.51, 0.58, 0.7, 12),
+        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+      );
+      lhStripe.position.set(1.2, 1.6, 0.8);
+      group.add(lhStripe);
+
+      const lhTop = new THREE.Mesh(
+        new THREE.ConeGeometry(0.52, 0.7, 12),
+        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+      );
+      lhTop.position.set(1.2, 3.1, 0.8);
+      group.add(lhTop);
+
+      const lhLamp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.8 })
+      );
+      lhLamp.position.set(1.2, 2.85, 0.8);
+      group.add(lhLamp);
+
+      // 3D Skyscraper / Tower (ตึกสูง & หอคอย)
+      const bld1 = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 3.2, 1.3),
+        new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.4, metalness: 0.25 })
+      );
+      bld1.position.set(-2.2, 1.8, -1.8);
+      bld1.castShadow = true;
+      group.add(bld1);
+
+      const antenna = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.08, 1.2, 8),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+      );
+      antenna.position.set(-2.2, 4.0, -1.8);
+      group.add(antenna);
+
+      const bld2 = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 2.1, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0x6366f1, roughness: 0.5 })
+      );
+      bld2.position.set(-0.7, 1.25, -2.3);
+      bld2.castShadow = true;
+      group.add(bld2);
+
+      // 3D Mountain / Cliff (ภูเขา)
+      const mtn1 = new THREE.Mesh(
+        new THREE.ConeGeometry(1.6, 2.6, 6),
+        new THREE.MeshStandardMaterial({ color: 0x475569, flatShading: true })
+      );
+      mtn1.position.set(-2.3, 1.5, 2.1);
+      mtn1.castShadow = true;
+      group.add(mtn1);
+
+      const snow = new THREE.Mesh(
+        new THREE.ConeGeometry(0.55, 0.9, 6),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, flatShading: true })
+      );
+      snow.position.set(-2.3, 2.4, 2.1);
+      group.add(snow);
+
+      // Low-poly Trees
+      const treeCoords = [[-0.5, 2.6], [0.7, -3.2], [3.6, -0.4], [-3.1, 0.1]];
+      treeCoords.forEach(([tx, tz]) => {
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.1, 0.14, 0.6, 6),
+          new THREE.MeshStandardMaterial({ color: 0x78350f })
+        );
+        trunk.position.set(tx, 0.5, tz);
+        group.add(trunk);
+
+        const leaves = new THREE.Mesh(
+          new THREE.ConeGeometry(0.5, 1.2, 7),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, flatShading: true })
+        );
+        leaves.position.set(tx, 1.2, tz);
+        leaves.castShadow = true;
+        group.add(leaves);
+      });
+
+      scene.add(group);
+    }
+
+    function createTokenMesh(colorHex) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3, metalness: 0.2 });
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.44, 0.25, 16), mat);
+      base.position.y = 0.125;
+      base.castShadow = true;
+      g.add(base);
+
+      const body = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.85, 16), mat);
+      body.position.y = 0.62;
+      body.castShadow = true;
+      g.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), mat);
+      head.position.y = 1.1;
+      head.castShadow = true;
+      g.add(head);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.46, 0.56, 20),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.03;
+      g.add(ring);
+
+      return g;
+    }
+
+    function createBuildingMesh(colorHex, diff) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35, metalness: 0.2 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+
+      const h = diff === 'hard' ? 1.45 : diff === 'medium' ? 1.05 : 0.72;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.58, h, 0.58), mat);
+      tower.position.y = h / 2;
+      tower.castShadow = true;
+      g.add(tower);
+
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.48, 4), roofMat);
+      roof.position.y = h + 0.24;
+      roof.rotation.y = Math.PI / 4;
+      roof.castShadow = true;
+      g.add(roof);
+
+      return g;
+    }
+
+    function init() {
+      const wrap = document.getElementById('canvas-wrap');
+      if (typeof THREE === 'undefined') {
+        wrap.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fff;font-size:18px;">ไม่สามารถโหลด Three.js ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต</div>';
+        return;
+      }
+
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      wrap.appendChild(renderer.domElement);
+
+      // Lights
+      const amb = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(amb);
+
+      const dir = new THREE.DirectionalLight(0xfffbeb, 0.95);
+      dir.position.set(12, 22, 14);
+      dir.castShadow = true;
+      dir.shadow.mapSize.width = 1024;
+      dir.shadow.mapSize.height = 1024;
+      dir.shadow.camera.near = 2;
+      dir.shadow.camera.far = 50;
+      const d = 14;
+      dir.shadow.camera.left = -d; dir.shadow.camera.right = d;
+      dir.shadow.camera.top = d; dir.shadow.camera.bottom = -d;
+      scene.add(dir);
+
+      const fill = new THREE.DirectionalLight(0x93c5fd, 0.35);
+      fill.position.set(-12, 10, -10);
+      scene.add(fill);
+
+      // Board Base Pedestal
+      const pedestal = new THREE.Mesh(
+        new THREE.BoxGeometry(15.4, 0.7, 15.4),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7, metalness: 0.2 })
+      );
+      pedestal.position.y = -0.36;
+      pedestal.receiveShadow = true;
+      scene.add(pedestal);
+
+      // Build 20 Tiles
+      BOARD_TILES.forEach((tile, i) => {
+        const pos = getTileCoord(i);
+        tilePositions.push(pos);
+
+        const topTex = makeTileTexture(tile);
+        const sideMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 });
+        const topMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.5 });
+
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(2.26, 0.28, 2.26),
+          [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
+        );
+        mesh.position.set(pos.x, 0.14, pos.z);
+        mesh.receiveShadow = true;
+        mesh.castShadow = true;
+        scene.add(mesh);
+      });
+
+      buildCenterScenery();
+
+      // 3D Dice
+      // BoxGeometry face order: +X, -X, +Y, -Y, +Z, -Z
+      // We map: +Y=1, -Y=6, +Z=2, -Z=5, +X=3, -X=4
+      const diceMats = [3, 4, 1, 6, 2, 5].map(n =>
+        new THREE.MeshStandardMaterial({ map: makeDiceFaceTexture(n), roughness: 0.35 })
+      );
+      diceMesh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), diceMats);
+      diceMesh.position.set(0, 0.85, 0);
+      diceMesh.castShadow = true;
+      scene.add(diceMesh);
+
+      // Camera Orbit Events
+      wrap.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        targetTheta -= dx * 0.007;
+        targetPhi = Math.max(0.38, Math.min(1.32, targetPhi - dy * 0.006));
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+      wrap.addEventListener('wheel', (e) => {
+        targetRadius = Math.max(12, Math.min(30, targetRadius + e.deltaY * 0.012));
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      animate();
+    }
+
+    function resetCamera() {
+      targetTheta = Math.PI * 0.25;
+      targetPhi = 0.88;
+      targetRadius = 21;
+    }
+
+    function setupPlayers(p0Color, p1Color) {
+      // Remove old tokens & buildings
+      tokenMeshes.forEach((m, i) => {
+        if (m) scene.remove(m);
+        tokenMeshes[i] = null;
+      });
+      Object.values(buildingMeshes).forEach(m => scene.remove(m));
+      for (const k in buildingMeshes) delete buildingMeshes[k];
+
+      if (!scene) return;
+      tokenMeshes[0] = createTokenMesh(p0Color);
+      tokenMeshes[1] = createTokenMesh(p1Color);
+      scene.add(tokenMeshes[0]);
+      scene.add(tokenMeshes[1]);
+      placeTokenInstant(0, 0);
+      placeTokenInstant(1, 0);
+    }
+
+    function getTokenOffset(playerIdx, tileIdx) {
+      const p = tilePositions[tileIdx];
+      const off = playerIdx === 0 ? -0.38 : 0.38;
+      return { x: p.x + off, y: 0.28, z: p.z + off * 0.5 };
+    }
+
+    function placeTokenInstant(playerIdx, tileIdx) {
+      const m = tokenMeshes[playerIdx];
+      if (!m) return;
+      const t = getTokenOffset(playerIdx, tileIdx);
+      m.position.set(t.x, t.y, t.z);
+    }
+
+    function hopToken(playerIdx, fromTile, toTile) {
+      return new Promise(resolve => {
+        const m = tokenMeshes[playerIdx];
+        if (!m) { resolve(); return; }
+        const start = getTokenOffset(playerIdx, fromTile);
+        const end = getTokenOffset(playerIdx, toTile);
+        const duration = 230;
+        const t0 = performance.now();
+        Sound.hop();
+        activeTweens.push({
+          update(now) {
+            const p = Math.min(1, (now - t0) / duration);
+            m.position.x = start.x + (end.x - start.x) * p;
+            m.position.z = start.z + (end.z - start.z) * p;
+            m.position.y = start.y + Math.sin(p * Math.PI) * 1.1;
+            if (p >= 1) {
+              m.position.set(end.x, end.y, end.z);
+              resolve();
+              return true;
+            }
+            return false;
+          }
+        });
+      });
+    }
+
+    function addBuilding(tileId, colorHex, diff) {
+      if (!scene) return;
+      if (buildingMeshes[tileId]) scene.remove(buildingMeshes[tileId]);
+      const mesh = createBuildingMesh(colorHex, diff);
+      const p = tilePositions[tileId];
+      // Place building slightly toward inner edge of tile
+      const nx = p.x * 0.86;
+      const nz = p.z * 0.86;
+      mesh.position.set(nx, 0.28, nz);
+      mesh.scale.set(0.01, 0.01, 0.01);
+      scene.add(mesh);
+      buildingMeshes[tileId] = mesh;
+
+      const t0 = performance.now();
+      activeTweens.push({
+        update(now) {
+          const p = Math.min(1, (now - t0) / 380);
+          const ease = 1 - Math.pow(1 - p, 3);
+          mesh.scale.set(ease, ease, ease);
+          return p >= 1;
+        }
+      });
+    }
+
+    function rollDice3D(result) {
+      return new Promise(resolve => {
+        if (!diceMesh) { resolve(); return; }
+        Sound.dice();
+        // Target rotations so the rolled number faces UP (+Y)
+        // Face mapping: +Y=1, -Y=6, +Z=2, -Z=5, +X=3, -X=4
+        const targetRot = {
+          1: { x: 0, z: 0 },
+          2: { x: -Math.PI / 2, z: 0 },
+          3: { x: 0, z: Math.PI / 2 },
+          4: { x: 0, z: -Math.PI / 2 },
+          5: { x: Math.PI / 2, z: 0 },
+          6: { x: Math.PI, z: 0 }
+        }[result];
+
+        const spinsX = Math.PI * 2 * (2 + Math.floor(Math.random() * 2));
+        const spinsZ = Math.PI * 2 * (2 + Math.floor(Math.random() * 2));
+        const startX = diceMesh.rotation.x;
+        const startZ = diceMesh.rotation.z;
+        const endX = targetRot.x + spinsX;
+        const endZ = targetRot.z + spinsZ;
+        const dur = 850;
+        const t0 = performance.now();
+
+        diceAnim = {
+          update(now) {
+            const p = Math.min(1, (now - t0) / dur);
+            const ease = 1 - Math.pow(1 - p, 3);
+            diceMesh.rotation.x = startX + (endX - startX) * ease;
+            diceMesh.rotation.z = startZ + (endZ - startZ) * ease;
+            // Bounce physics arc
+            const bounce = Math.abs(Math.sin(p * Math.PI * 2.5)) * (1 - p) * 3.2;
+            diceMesh.position.y = 0.85 + bounce;
+            if (p >= 1) {
+              diceMesh.rotation.set(targetRot.x, 0, targetRot.z);
+              diceMesh.position.y = 0.85;
+              diceAnim = null;
+              resolve();
+            }
+          }
+        };
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+
+      camTheta += (targetTheta - camTheta) * 0.12;
+      camPhi += (targetPhi - camPhi) * 0.12;
+      camRadius += (targetRadius - camRadius) * 0.12;
+
+      camera.position.x = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+      camera.position.y = camRadius * Math.cos(camPhi);
+      camera.position.z = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+      camera.lookAt(0, 0.5, 0);
+
+      if (diceAnim) diceAnim.update(now);
+
+      if (ferrisWheelGroup) {
+        ferrisWheelGroup.rotation.z += 0.0055;
+        for (let i = 0; i < ferrisGondolas.length; i++) {
+          ferrisGondolas[i].rotation.z = -ferrisWheelGroup.rotation.z;
+        }
+      }
+
+      for (let i = activeTweens.length - 1; i >= 0; i--) {
+        if (activeTweens[i].update(now)) activeTweens.splice(i, 1);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    return { init, resetCamera, setupPlayers, placeTokenInstant, hopToken, addBuilding, rollDice3D };
+  })();
+
+  /* =========================================================================
+     6. GAME STATE & CORE ENGINE
+     ========================================================================= */
+  const COLOR_PALETTE = [
+    { name: 'น้ำเงิน', hex: '#2563eb' },
+    { name: 'แดง', hex: '#ef4444' },
+    { name: 'ม่วง', hex: '#8b5cf6' },
+    { name: 'ส้ม', hex: '#f97316' },
+    { name: 'เขียวมรกต', hex: '#10b981' }
+  ];
+
+  const AI_PROFILES = {
+    easy:   { label: 'AI ผู้ช่วยฝึกหัด (ง่าย)', accuracy: 0.55, buyProb: 0.65, itemProb: 0.12, duelProb: 0.25 },
+    medium: { label: 'AI นักเรียนดีเด่น (กลาง)', accuracy: 0.75, buyProb: 0.82, itemProb: 0.35, duelProb: 0.55 },
+    hard:   { label: 'AI ปรมาจารย์ตรีโกณฯ (ยาก)', accuracy: 0.90, buyProb: 0.94, itemProb: 0.60, duelProb: 0.80 }
+  };
+
+  const config = {
+    mode: 'ai',      // 'ai' | 'pvp'
+    aiDiff: 'medium',
+    p1Name: 'ผู้เล่น 1',
+    p2Name: 'ผู้เล่น 2',
+    p1Color: '#2563eb',
+    p2Color: '#ef4444',
+    timeLimit: 45,   // 30, 45, 60, or 0 (unlimited)
+    maxRounds: 10
+  };
+
+  let state = null;
+  let lastAIQuestion = null;
+
+  // Question Modal runtime state
+  let qTimerInterval = null;
+  let qRemaining = 0;
+  let qMaxTime = 45;
+  let qStartTime = 0;
+  let qCurrent = null;
+  let qItemUsed = false;
+  let qCallback = null;
+
+  function randomItem() {
+    return ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)];
+  }
+
+  function giveCard(player, cardId = null) {
+    if (player.cards.length >= 4) return null;
+    const c = cardId || randomItem();
+    player.cards.push(c);
+    return c;
+  }
+
+  function pickQuestion(diff, excludeId = -1) {
+    let pool = QUESTIONS.filter(q => q.diff === diff && q.id !== excludeId);
+    let unused = pool.filter(q => !state.usedQIds.has(q.id));
+    if (unused.length === 0) {
+      // Reset used pool for this difficulty
+      pool.forEach(q => state.usedQIds.delete(q.id));
+      unused = pool;
+    }
+    const q = unused[Math.floor(Math.random() * unused.length)];
+    state.usedQIds.add(q.id);
+    return q;
+  }
+
+  function createGameState() {
+    const p2IsAI = config.mode === 'ai';
+    const p2Name = p2IsAI ? AI_PROFILES[config.aiDiff].label : (config.p2Name.trim() || 'ผู้เล่น 2');
+    const p1Name = config.p1Name.trim() || 'ผู้เล่น 1';
+
+    const makePlayer = (idx, name, color, isAI) => ({
+      idx,
+      name,
+      color,
+      isAI,
+      cash: 1500,
+      pos: 0,
+      skipTurn: false,
+      cards: [randomItem(), randomItem()],
+      streak: 0,
+      stats: {
+        correct: 0,
+        wrong: 0,
+        totalTime: 0,
+        answered: 0,
+        itemsUsed: 0
+      }
+    });
+
+    return {
+      round: 1,
+      turn: 0, // 0 or 1
+      busy: false,
+      gameOver: false,
+      owners: {}, // tileId -> playerIdx
+      usedQIds: new Set(),
+      players: [
+        makePlayer(0, p1Name, config.p1Color, false),
+        makePlayer(1, p2Name, config.p2Color, p2IsAI)
+      ]
+    };
+  }
+
+  function getPropertyCount(pIdx) {
+    return Object.values(state.owners).filter(o => o === pIdx).length;
+  }
+
+  function getPropertyValue(pIdx) {
+    let sum = 0;
+    for (const [tid, o] of Object.entries(state.owners)) {
+      if (o === pIdx) sum += BOARD_TILES[Number(tid)].price || 0;
+    }
+    return sum;
+  }
+
+  function setStatus(html) {
+    document.getElementById('status-banner').innerHTML = html;
+  }
+
+  function updateHUD() {
+    if (!state) return;
+    document.getElementById('round-text').textContent = `${state.round} / ${config.maxRounds}`;
+
+    state.players.forEach((p, i) => {
+      const card = document.getElementById(`p${i}-card`);
+      card.classList.toggle('active-turn', state.turn === i && !state.gameOver);
+      document.getElementById(`p${i}-dot`).style.background = p.color;
+      document.getElementById(`p${i}-name`).textContent = p.name;
+      document.getElementById(`p${i}-cash`).textContent = `${p.cash.toLocaleString()} ฿`;
+      document.getElementById(`p${i}-props`).textContent = `${getPropertyCount(i)} ช่อง`;
+      document.getElementById(`p${i}-card-cnt`).textContent = p.cards.length;
+      document.getElementById(`p${i}-streak`).textContent = p.streak > 0 ? `🔥 ถูกติด ${p.streak}` : '';
+
+      const handEl = document.getElementById(`p${i}-cards`);
+      if (p.cards.length === 0) {
+        handEl.innerHTML = '<span class="mini-card empty">ไม่มีการ์ด</span>';
+      } else {
+        handEl.innerHTML = p.cards.map(cid => {
+          const it = ITEM_TYPES[cid];
+          return `<span class="mini-card" title="${it.name}">${it.icon} ${it.short}</span>`;
+        }).join('');
+      }
+    });
+
+    const cur = state.players[state.turn];
+    const canAct = !state.busy && !state.gameOver && !cur.isAI;
+    document.getElementById('btn-roll').disabled = !canAct;
+    document.getElementById('btn-shop').disabled = !canAct;
+    document.getElementById('btn-inspect-ai').style.display = lastAIQuestion ? 'inline-flex' : 'none';
+  }
+
+  /* =========================================================================
+     7. TURN EXECUTION & BOARD RULES
+     ========================================================================= */
+  function startNewGame() {
+    state = createGameState();
+    lastAIQuestion = null;
+    Scene3D.setupPlayers(state.players[0].color, state.players[1].color);
+
+    document.getElementById('modal-setup').classList.remove('open');
+    document.getElementById('modal-summary').classList.remove('open');
+    document.getElementById('round-pill').style.display = 'flex';
+    document.getElementById('players-hud').style.display = 'flex';
+    document.getElementById('bottom-dock').style.display = 'flex';
+
+    setStatus(`เริ่มเกม! ตาของ <strong>${state.players[0].name}</strong> — กดทอยลูกเต๋าเพื่อเดิน`);
+    updateHUD();
+  }
+
+  async function executeRoll() {
+    if (!state || state.busy || state.gameOver) return;
+    const p = state.players[state.turn];
+    state.busy = true;
+    updateHUD();
+
+    // Check skip turn (Rest / Viewpoint)
+    if (p.skipTurn) {
+      p.skipTurn = false;
+      setStatus(`<strong>${p.name}</strong> พักชมวิว 1 ตา — สลับไปยังผู้เล่นถัดไป`);
+      await wait(1100);
+      endTurn();
+      return;
+    }
+
+    const roll = 1 + Math.floor(Math.random() * 6);
+    setStatus(`<strong>${p.name}</strong> กำลังทอยลูกเต๋า...`);
+    await Scene3D.rollDice3D(roll);
+    setStatus(`<strong>${p.name}</strong> ทอยได้ <strong>${roll} แต้ม</strong>!`);
+
+    // Move step by step
+    let passedStart = false;
+    for (let s = 0; s < roll; s++) {
+      const prev = p.pos;
+      const next = (p.pos + 1) % BOARD_TILES.length;
+      if (next === 0) passedStart = true;
+      p.pos = next;
+      await Scene3D.hopToken(p.idx, prev, next);
+    }
+
+    if (passedStart) {
+      p.cash += 300;
+      const bonusCard = giveCard(p);
+      Sound.buy();
+      setStatus(`<strong>${p.name}</strong> เดินผ่านจุดเริ่มต้น รับโบนัส <strong>+300 ฿</strong>${bonusCard ? ` และการ์ด ${ITEM_TYPES[bonusCard].icon} ${ITEM_TYPES[bonusCard].short}` : ''}!`);
+      updateHUD();
+      await wait(1000);
+    }
+
+    await handleTileLanding(p, BOARD_TILES[p.pos]);
+  }
+
+  async function handleTileLanding(p, tile) {
+    if (tile.type === 'start') {
+      setStatus(`<strong>${p.name}</strong> หยุดที่จุดเริ่มต้น`);
+      await wait(700);
+      endTurn();
+      return;
+    }
+
+    if (tile.type === 'rest') {
+      p.skipTurn = true;
+      const newCard = giveCard(p);
+      Sound.card();
+      updateHUD();
+      const msg = newCard
+        ? `หยุดพักที่ <strong>${tile.name}</strong> (พัก 1 ตา) และได้รับการ์ดไอเทมฟรี <strong>${ITEM_TYPES[newCard].icon} ${ITEM_TYPES[newCard].name}</strong>!`
+        : `หยุดพักที่ <strong>${tile.name}</strong> (พัก 1 ตา) — ช่องเก็บการ์ดเต็มแล้ว (4/4)`;
+      if (p.isAI) {
+        setStatus(`<strong>${p.name}</strong> ${msg}`);
+        await wait(1300);
+        endTurn();
+      } else {
+        showEventModal(`🔭 ${tile.name}`, `<p>${msg}</p>`, [
+          { label: 'รับทราบ', cls: 'btn-primary', onClick: () => { closeEventModal(); endTurn(); } }
+        ]);
+      }
+      return;
+    }
+
+    if (tile.type === 'chance') {
+      await handleChanceTile(p);
+      return;
+    }
+
+    // Landmark tile
+    const owner = state.owners[tile.id];
+    if (owner === undefined) {
+      // Unowned landmark -> answer question to earn buying right
+      if (p.isAI) {
+        await handleAILandmark(p, tile, false);
+      } else {
+        const q = pickQuestion(tile.diff);
+        openQuestionModal(q, {
+          title: `🏛️ ${tile.name} (ราคา ${tile.price} ฿)`,
+          subtitle: 'ตอบถูกเพื่อรับสิทธิ์ซื้อพื้นที่นี้',
+          player: p,
+          onDone: (res) => handleHumanBuyResult(p, tile, res)
+        });
+      }
+    } else if (owner === p.idx) {
+      setStatus(`<strong>${p.name}</strong> ตกพื้นที่ของตนเอง (${tile.name}) — ปลอดภัย!`);
+      await wait(900);
+      endTurn();
+    } else {
+      // Opponent's landmark -> Pay toll OR Duel (Hard question for 50% off)
+      const opp = state.players[owner];
+      if (p.isAI) {
+        await handleAILandmark(p, tile, true, opp);
+      } else {
+        showEventModal(
+          `⚠️ ตกพื้นที่ของ ${opp.name}`,
+          `<p>คุณเดินตก <strong>${tile.name}</strong> ซึ่งเป็นพื้นที่ของ <strong>${opp.name}</strong></p>
+           <p>ค่าผ่านทางปกติ: <strong style="color:#dc2626; font-size:18px;">${tile.toll} ฿</strong></p>
+           <p style="background:#fef3c7; padding:10px 12px; border-radius:8px; font-size:14px;">
+             ⚔️ <strong>ท้าดวลตอบโจทย์ระดับยาก:</strong> หากตอบถูก ลดค่าผ่านทางลง 50% (จ่ายเพียง <strong>${Math.floor(tile.toll / 2)} ฿</strong>) แต่หากตอบผิดหรือหมดเวลา ต้องจ่ายเต็มจำนวน
+           </p>`,
+          [
+            {
+              label: `จ่ายค่าผ่านทาง (${tile.toll} ฿)`,
+              cls: 'btn-secondary',
+              onClick: () => {
+                closeEventModal();
+                payToll(p, opp, tile.toll, tile.name);
+              }
+            },
+            {
+              label: '⚔️ ท้าดวลโจทย์ระดับยาก (ลด 50%)',
+              cls: 'btn-warning',
+              onClick: () => {
+                closeEventModal();
+                const q = pickQuestion('hard');
+                openQuestionModal(q, {
+                  title: `⚔️ ท้าดวลลดค่าผ่านทาง — ${tile.name}`,
+                  subtitle: `ตอบถูกจ่ายเพียง ${Math.floor(tile.toll / 2)} ฿`,
+                  player: p,
+                  onDone: (res) => {
+                    const amt = res.correct ? Math.floor(tile.toll / 2) : tile.toll;
+                    payToll(p, opp, amt, tile.name, res.correct);
+                  }
+                });
+              }
+            }
+          ]
+        );
+      }
+    }
+  }
+
+  function payToll(payer, receiver, amount, tileName, wonDuel = false) {
+    payer.cash -= amount;
+    receiver.cash += amount;
+    Sound.wrong();
+    updateHUD();
+    setStatus(
+      wonDuel
+        ? `⚔️ <strong>${payer.name}</strong> ท้าดวลสำเร็จ! จ่ายค่าผ่านทางครึ่งราคา <strong>${amount} ฿</strong> ให้ ${receiver.name}`
+        : `💸 <strong>${payer.name}</strong> จ่ายค่าผ่านทาง ${tileName} จำนวน <strong>${amount} ฿</strong> ให้ ${receiver.name}`
+    );
+    if (checkBankruptcy()) return;
+    setTimeout(endTurn, 1100);
+  }
+
+  function handleHumanBuyResult(p, tile, res) {
+    if (!res.correct) {
+      setStatus(`❌ <strong>${p.name}</strong> ตอบผิด เสียสิทธิ์ซื้อพื้นที่ ${tile.name}`);
+      updateHUD();
+      setTimeout(endTurn, 900);
+      return;
+    }
+
+    // Correct! Offer to buy if enough cash
+    if (p.cash < tile.price) {
+      setStatus(`✅ ตอบถูก! แต่เงินสดไม่พอซื้อ ${tile.name} (ต้องการ ${tile.price} ฿)`);
+      updateHUD();
+      setTimeout(endTurn, 1000);
+      return;
+    }
+
+    showEventModal(
+      `✅ ตอบถูกต้อง! รับสิทธิ์ซื้อพื้นที่`,
+      `<p>คุณต้องการซื้อ <strong>${tile.name}</strong> ในราคา <strong style="color:#059669;">${tile.price} ฿</strong> หรือไม่?</p>
+       <p style="font-size:13px; color:#64748b;">ค่าผ่านทางเมื่อคู่แข่งมาตก: <strong>${tile.toll} ฿</strong> • เงินคงเหลือปัจจุบัน: <strong>${p.cash.toLocaleString()} ฿</strong></p>`,
+      [
+        {
+          label: 'ข้าม (ไม่ซื้อ)',
+          cls: 'btn-secondary',
+          onClick: () => { closeEventModal(); endTurn(); }
+        },
+        {
+          label: `🏠 ซื้อพื้นที่ (${tile.price} ฿)`,
+          cls: 'btn-success',
+          onClick: () => {
+            closeEventModal();
+            p.cash -= tile.price;
+            state.owners[tile.id] = p.idx;
+            Scene3D.addBuilding(tile.id, p.color, tile.diff);
+            Sound.buy();
+            setStatus(`🏗️ <strong>${p.name}</strong> ซื้อพื้นที่ <strong>${tile.name}</strong> สำเร็จ!`);
+            updateHUD();
+            setTimeout(endTurn, 900);
+          }
+        }
+      ]
+    );
+  }
+
+  async function handleChanceTile(p) {
+    const events = ['bonus_q', 'rare_card', 'move_forward', 'swap_pos'];
+    const ev = events[Math.floor(Math.random() * events.length)];
+    const opp = state.players[1 - p.idx];
+
+    if (ev === 'rare_card') {
+      const c = giveCard(p);
+      Sound.card();
+      updateHUD();
+      const text = c
+        ? `สุ่มได้การ์ดไอเทมหายาก: <strong>${ITEM_TYPES[c].icon} ${ITEM_TYPES[c].name}</strong>!`
+        : 'ได้รับโบนัสเงินสด +150 ฿ แทนการ์ดไอเทม (การ์ดเต็ม 4 ใบแล้ว)';
+      if (!c) p.cash += 150;
+      if (p.isAI) {
+        setStatus(`🃏 การ์ดโอกาส: <strong>${p.name}</strong> ${text}`);
+        await wait(1300);
+        endTurn();
+      } else {
+        showEventModal('🃏 การ์ดโอกาส', `<p>${text}</p>`, [
+          { label: 'ยอดเยี่ยม!', cls: 'btn-primary', onClick: () => { closeEventModal(); updateHUD(); endTurn(); } }
+        ]);
+      }
+      return;
+    }
+
+    if (ev === 'move_forward') {
+      const steps = 2 + Math.floor(Math.random() * 2);
+      const msg = `ลมพัดแรง! เดินหน้าเพิ่มอีก <strong>${steps} ช่อง</strong>`;
+      if (p.isAI) {
+        setStatus(`🃏 การ์ดโอกาส: <strong>${p.name}</strong> ${msg}`);
+        await wait(900);
+        for (let i = 0; i < steps; i++) {
+          const prev = p.pos;
+          p.pos = (p.pos + 1) % BOARD_TILES.length;
+          await Scene3D.hopToken(p.idx, prev, p.pos);
+        }
+        await handleTileLanding(p, BOARD_TILES[p.pos]);
+      } else {
+        showEventModal('🃏 การ์ดโอกาส', `<p>${msg}</p>`, [
+          {
+            label: 'เดินหน้าเลย!',
+            cls: 'btn-primary',
+            onClick: async () => {
+              closeEventModal();
+              for (let i = 0; i < steps; i++) {
+                const prev = p.pos;
+                p.pos = (p.pos + 1) % BOARD_TILES.length;
+                await Scene3D.hopToken(p.idx, prev, p.pos);
+              }
+              await handleTileLanding(p, BOARD_TILES[p.pos]);
+            }
+          }
+        ]);
+      }
+      return;
+    }
+
+    if (ev === 'swap_pos') {
+      const msg = `สลับตำแหน่งบนกระดานกับ <strong>${opp.name}</strong> ทันที!`;
+      const doSwap = () => {
+        const tmp = p.pos;
+        p.pos = opp.pos;
+        opp.pos = tmp;
+        Scene3D.placeTokenInstant(p.idx, p.pos);
+        Scene3D.placeTokenInstant(opp.idx, opp.pos);
+        Sound.card();
+      };
+      if (p.isAI) {
+        setStatus(`🃏 การ์ดโอกาส: <strong>${p.name}</strong> ${msg}`);
+        doSwap();
+        await wait(1200);
+        endTurn();
+      } else {
+        showEventModal('🃏 การ์ดโอกาส', `<p>${msg}</p>`, [
+          { label: 'สลับตำแหน่ง!', cls: 'btn-warning', onClick: () => { closeEventModal(); doSwap(); endTurn(); } }
+        ]);
+      }
+      return;
+    }
+
+    // bonus_q
+    if (p.isAI) {
+      const prof = AI_PROFILES[config.aiDiff];
+      const q = pickQuestion('medium');
+      setStatus(`🃏 การ์ดโอกาส: <strong>${p.name}</strong> กำลังทำโจทย์โบนัส...`);
+      await wait(1400);
+      const ok = Math.random() < prof.accuracy;
+      recordAIStat(p, ok, 6 + Math.random() * 10);
+      lastAIQuestion = { q, aiCorrect: ok, context: `การ์ดโอกาสของ ${p.name}` };
+      if (ok) {
+        p.cash += 250;
+        Sound.correct();
+        setStatus(`✅ <strong>${p.name}</strong> ตอบโจทย์โบนัสถูก รับ <strong>+250 ฿</strong>!`);
+      } else {
+        Sound.wrong();
+        setStatus(`❌ <strong>${p.name}</strong> ตอบโจทย์โบนัสพลาด อดรับเงินรางวัล`);
+      }
+      updateHUD();
+      await wait(1200);
+      endTurn();
+    } else {
+      showEventModal('🃏 การ์ดโอกาส — โจทย์โบนัส!', '<p>ตอบโจทย์มุมก้ม-มุมเงยระดับกลางให้ถูกต้อง รับเงินรางวัลทันที <strong>+250 ฿</strong>!</p>', [
+        {
+          label: 'ทำโจทย์โบนัส',
+          cls: 'btn-primary',
+          onClick: () => {
+            closeEventModal();
+            const q = pickQuestion('medium');
+            openQuestionModal(q, {
+              title: '🃏 โจทย์โบนัสการ์ดโอกาส (+250 ฿)',
+              subtitle: 'ตอบถูกเพื่อรับเงินรางวัล',
+              player: p,
+              onDone: (res) => {
+                if (res.correct) {
+                  p.cash += 250;
+                  setStatus(`🎉 <strong>${p.name}</strong> ตอบโจทย์โบนัสถูก รับ +250 ฿!`);
+                } else {
+                  setStatus(`❌ น่าเสียดาย! พลาดโบนัสการ์ดโอกาส`);
+                }
+                updateHUD();
+                setTimeout(endTurn, 900);
+              }
+            });
+          }
+        }
+      ]);
+    }
+  }
+
+  /* =========================================================================
+     8. AI OPPONENT LOGIC
+     ========================================================================= */
+  function recordAIStat(ai, ok, elapsed) {
+    ai.stats.answered++;
+    ai.stats.totalTime += elapsed;
+    if (ok) {
+      ai.stats.correct++;
+      ai.streak++;
+      if (ai.streak >= 3) {
+        ai.streak = 0;
+        giveCard(ai);
+      }
+    } else {
+      ai.stats.wrong++;
+      ai.streak = 0;
+    }
+  }
+
+  async function handleAILandmark(ai, tile, isOpponentTile, owner = null) {
+    const prof = AI_PROFILES[config.aiDiff];
+    const diff = isOpponentTile ? 'hard' : tile.diff;
+
+    if (isOpponentTile) {
+      const wantsDuel = Math.random() < prof.duelProb;
+      if (!wantsDuel) {
+        payToll(ai, owner, tile.toll, tile.name, false);
+        return;
+      }
+      setStatus(`⚔️ <strong>${ai.name}</strong> เลือกท้าดวลโจทย์ระดับยากเพื่อลดค่าผ่านทาง!`);
+      await wait(1000);
+    }
+
+    const q = pickQuestion(diff);
+    let accuracy = prof.accuracy;
+    let usedCardText = '';
+
+    // AI item card decision
+    if (ai.cards.length > 0 && Math.random() < prof.itemProb) {
+      const used = ai.cards.shift();
+      ai.stats.itemsUsed++;
+      accuracy = Math.min(0.97, accuracy + 0.14);
+      usedCardText = ` (ใช้การ์ด ${ITEM_TYPES[used].icon} ${ITEM_TYPES[used].short})`;
+      Sound.card();
+      updateHUD();
+    }
+
+    setStatus(`🤖 <strong>${ai.name}</strong> กำลังคำนวณตรีโกณมิติ${usedCardText}...`);
+    await wait(1400);
+
+    const ok = Math.random() < accuracy;
+    const simTime = Math.round((7 + Math.random() * 14) * 10) / 10;
+    recordAIStat(ai, ok, simTime);
+    lastAIQuestion = {
+      q,
+      aiCorrect: ok,
+      context: `${ai.name} — ${tile.name}${usedCardText}`
+    };
+
+    if (isOpponentTile) {
+      const amt = ok ? Math.floor(tile.toll / 2) : tile.toll;
+      payToll(ai, owner, amt, tile.name, ok);
+      return;
+    }
+
+    if (ok) {
+      Sound.correct();
+      if (config.timeLimit > 0 && simTime <= config.timeLimit / 2) {
+        ai.cash += 50;
+      }
+      const canBuy = ai.cash >= tile.price && (ai.cash - tile.price >= 120 || Math.random() < prof.buyProb);
+      if (canBuy) {
+        ai.cash -= tile.price;
+        state.owners[tile.id] = ai.idx;
+        Scene3D.addBuilding(tile.id, ai.color, tile.diff);
+        Sound.buy();
+        setStatus(`✅ <strong>${ai.name}</strong> ตอบถูกและซื้อ <strong>${tile.name}</strong> (${tile.price} ฿)`);
+      } else {
+        setStatus(`✅ <strong>${ai.name}</strong> ตอบถูก แต่เลือกเก็บเงินสดไว้`);
+      }
+    } else {
+      Sound.wrong();
+      setStatus(`❌ <strong>${ai.name}</strong> ตอบผิด เสียสิทธิ์ซื้อ ${tile.name}`);
+    }
+
+    updateHUD();
+    await wait(1300);
+    endTurn();
+  }
+
+  function checkBankruptcy() {
+    for (const p of state.players) {
+      if (p.cash < 0) {
+        const winner = state.players[1 - p.idx];
+        finishGame(winner, `${p.name} ล้มละลาย (เงินสดติดลบ)`);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function endTurn() {
+    if (state.gameOver) return;
+    if (checkBankruptcy()) return;
+
+    if (state.turn === 1) {
+      state.round++;
+      if (state.round > config.maxRounds) {
+        const a0 = state.players[0].cash + getPropertyValue(0);
+        const a1 = state.players[1].cash + getPropertyValue(1);
+        const winner = a0 > a1 ? state.players[0] : (a1 > a0 ? state.players[1] : null);
+        finishGame(winner, `เล่นครบ ${config.maxRounds} รอบ — ตัดสินจากมูลค่าทรัพย์สินรวม`);
+        return;
+      }
+    }
+
+    state.turn = 1 - state.turn;
+    state.busy = false;
+    updateHUD();
+
+    const cur = state.players[state.turn];
+    setStatus(`ถึงตาของ <strong>${cur.name}</strong>${cur.isAI ? ' — AI กำลังเตรียมทอยเต๋า...' : ' — กดทอยลูกเต๋าหรือแวะร้านค้าไอเทม'}`);
+
+    if (cur.isAI) {
+      setTimeout(() => executeRoll(), 900);
+    }
+  }
+
+  function finishGame(winner, reason) {
+    state.gameOver = true;
+    state.busy = false;
+    Sound.win();
+    updateHUD();
+
+    document.getElementById('winner-title').textContent = winner
+      ? `🏆 ผู้ชนะคือ ${winner.name}!`
+      : '🤝 เสมอกันอย่างสูสี!';
+    document.getElementById('winner-reason').textContent = reason;
+
+    const grid = document.getElementById('summary-grid');
+    grid.innerHTML = state.players.map(p => {
+      const propVal = getPropertyValue(p.idx);
+      const total = p.cash + propVal;
+      const acc = p.stats.answered > 0 ? Math.round((p.stats.correct / p.stats.answered) * 100) : 0;
+      const avgT = p.stats.answered > 0 ? (p.stats.totalTime / p.stats.answered).toFixed(1) : '0.0';
+      const isWin = winner && winner.idx === p.idx;
+      return `
+        <div class="summary-card ${isWin ? 'is-winner' : ''}">
+          <h3 style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+            <span class="player-dot" style="background:${p.color};border-color:#0f172a;"></span>
+            ${p.name} ${isWin ? '👑' : ''}
+          </h3>
+          <div class="summary-row"><span>มูลค่าทรัพย์สินรวม</span><strong>${total.toLocaleString()} ฿</strong></div>
+          <div class="summary-row"><span>เงินสด / มูลค่าพื้นที่</span><span>${p.cash.toLocaleString()} / ${propVal.toLocaleString()} ฿</span></div>
+          <div class="summary-row"><span>ตอบถูก / ตอบผิด</span><span><strong style="color:#059669;">${p.stats.correct}</strong> / <strong style="color:#dc2626;">${p.stats.wrong}</strong> ข้อ</span></div>
+          <div class="summary-row"><span>ความแม่นยำมุมก้ม-มุมเงย</span><strong>${acc}%</strong></div>
+          <div class="summary-row"><span>เวลาเฉลี่ยต่อข้อ</span><strong>${avgT} วินาที</strong></div>
+          <div class="summary-row"><span>การ์ดไอเทมที่ใช้ไป</span><strong>${p.stats.itemsUsed} ใบ</strong></div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('modal-summary').classList.add('open');
+  }
+
+  /* =========================================================================
+     9. QUESTION MODAL, TIMER & HELPER ITEM CARDS
+     ========================================================================= */
+  const CHOICE_KEYS = ['ก', 'ข', 'ค', 'ง'];
+
+  function openQuestionModal(q, opts) {
+    clearInterval(qTimerInterval);
+    qCurrent = q;
+    qItemUsed = false;
+    qCallback = opts.onDone;
+    const isViewOnly = !!opts.viewOnly;
+    const player = opts.player;
+
+    const diffLabel = q.diff === 'easy' ? 'ระดับง่าย' : q.diff === 'medium' ? 'ระดับกลาง' : 'ระดับยาก';
+    const diffCls = q.diff === 'easy' ? 'badge-easy' : q.diff === 'medium' ? 'badge-medium' : 'badge-hard';
+    document.getElementById('q-meta').innerHTML = `
+      <span class="badge ${diffCls}">${diffLabel}</span>
+      <span class="badge badge-info">ข้อที่ ${q.id}</span>
+      <span style="font-size:13px; color:#64748b;">${opts.subtitle || ''}</span>
+    `;
+    document.getElementById('q-title').textContent = opts.title;
+    document.getElementById('q-svg-stage').innerHTML = renderQuestionSVG(q, false);
+    document.getElementById('q-text').textContent = q.text;
+
+    const hintBox = document.getElementById('q-hint-box');
+    hintBox.classList.remove('show');
+    hintBox.innerHTML = '';
+
+    const solBox = document.getElementById('q-solution-box');
+    solBox.className = 'solution-box';
+    document.getElementById('q-footer').innerHTML = '';
+
+    // Choices
+    const choicesEl = document.getElementById('q-choices');
+    choicesEl.innerHTML = q.choices.map((c, idx) => `
+      <button type="button" class="choice-btn" data-idx="${idx}" ${isViewOnly ? 'disabled' : ''}>
+        <span class="choice-key">${CHOICE_KEYS[idx]}</span>
+        <span>${c}</span>
+      </button>
+    `).join('');
+
+    if (!isViewOnly) {
+      choicesEl.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => submitAnswer(Number(btn.dataset.idx), player));
+      });
+    }
+
+    // Item bar
+    const itemBar = document.getElementById('q-item-bar');
+    if (isViewOnly || !player) {
+      itemBar.style.display = 'none';
+    } else {
+      itemBar.style.display = 'block';
+      renderQuestionItemBar(player, opts);
+    }
+
+    // Timer
+    const timerWrap = document.getElementById('q-timer-wrap');
+    if (isViewOnly) {
+      timerWrap.style.display = 'none';
+      // Show solution immediately in view-only mode
+      choicesEl.children[q.answer].classList.add('correct');
+      solBox.className = 'solution-box show is-view';
+      document.getElementById('q-solution-title').textContent = opts.viewHeader || '📘 วิธีทำและเฉลยละเอียด';
+      document.getElementById('q-solution-body').innerHTML = q.solution.replace(/\n/g, '<br>');
+      document.getElementById('q-footer').innerHTML = `<button class="btn btn-primary" id="q-close-view">ปิดหน้าต่าง</button>`;
+      document.getElementById('q-close-view').onclick = () => document.getElementById('modal-question').classList.remove('open');
+    } else if (config.timeLimit === 0) {
+      timerWrap.style.display = 'block';
+      document.getElementById('q-timer-label').textContent = '♾️ โหมดฝึกซ้อม (ไม่จำกัดเวลา)';
+      document.getElementById('q-timer-val').textContent = 'ไม่จำกัด';
+      const bar = document.getElementById('q-timer-bar');
+      bar.style.width = '100%';
+      bar.style.background = '#3b82f6';
+      qStartTime = performance.now();
+    } else {
+      timerWrap.style.display = 'block';
+      document.getElementById('q-timer-label').textContent = '⏱️ เวลาที่เหลือ';
+      qMaxTime = config.timeLimit;
+      qRemaining = config.timeLimit;
+      qStartTime = performance.now();
+      updateTimerUI();
+      qTimerInterval = setInterval(() => {
+        qRemaining--;
+        updateTimerUI();
+        if (qRemaining <= 10 && qRemaining > 0) Sound.tick();
+        if (qRemaining <= 0) {
+          clearInterval(qTimerInterval);
+          submitAnswer(-1, player); // Timeout
+        }
+      }, 1000);
+    }
+
+    document.getElementById('modal-question').classList.add('open');
+  }
+
+  function updateTimerUI() {
+    const valEl = document.getElementById('q-timer-val');
+    const bar = document.getElementById('q-timer-bar');
+    valEl.textContent = `${qRemaining} วินาที`;
+    const pct = Math.max(0, Math.min(100, (qRemaining / qMaxTime) * 100));
+    bar.style.width = `${pct}%`;
+    if (qRemaining <= 10 || pct < 25) {
+      bar.style.background = '#ef4444';
+      valEl.style.color = '#dc2626';
+    } else if (pct < 55) {
+      bar.style.background = '#f59e0b';
+      valEl.style.color = '#d97706';
+    } else {
+      bar.style.background = '#10b981';
+      valEl.style.color = '#059669';
+    }
+  }
+
+  function renderQuestionItemBar(player, opts) {
+    const listEl = document.getElementById('q-item-list');
+    const statusEl = document.getElementById('q-item-status');
+    statusEl.textContent = qItemUsed ? 'ใช้การ์ดในข้อนี้แล้ว (1/1)' : `มี ${player.cards.length} ใบ`;
+
+    if (player.cards.length === 0) {
+      listEl.innerHTML = '<span style="font-size:12px; color:#64748b;">คุณยังไม่มีการ์ดไอเทมในมือ</span>';
+      return;
+    }
+
+    listEl.innerHTML = player.cards.map((cid, idx) => {
+      const it = ITEM_TYPES[cid];
+      const disabled = qItemUsed || (cid === 'time' && config.timeLimit === 0);
+      return `<button type="button" class="use-item-btn" data-card-idx="${idx}" ${disabled ? 'disabled' : ''}>
+        ${it.icon} ${it.name}
+      </button>`;
+    }).join('');
+
+    listEl.querySelectorAll('.use-item-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (qItemUsed) return;
+        const cIdx = Number(btn.dataset.cardIdx);
+        const cid = player.cards[cIdx];
+        btn.classList.add('card-flip-anim');
+        Sound.card();
+        player.cards.splice(cIdx, 1);
+        player.stats.itemsUsed++;
+        qItemUsed = true;
+        updateHUD();
+
+        setTimeout(() => {
+          applyItemEffect(cid, player, opts);
+          renderQuestionItemBar(player, opts);
+        }, 280);
+      });
+    });
+  }
+
+  function applyItemEffect(cid, player, opts) {
+    if (cid === 'fifty') {
+      const wrongIndices = [0, 1, 2, 3].filter(i => i !== qCurrent.answer);
+      // Shuffle & remove 2
+      wrongIndices.sort(() => Math.random() - 0.5);
+      const toElim = wrongIndices.slice(0, 2);
+      const btns = document.querySelectorAll('#q-choices .choice-btn');
+      toElim.forEach(i => {
+        btns[i].classList.add('eliminated');
+        btns[i].disabled = true;
+      });
+    } else if (cid === 'time') {
+      qRemaining += 20;
+      qMaxTime = Math.max(qMaxTime, qRemaining);
+      updateTimerUI();
+    } else if (cid === 'hint') {
+      document.getElementById('q-svg-stage').innerHTML = renderQuestionSVG(qCurrent, true);
+      const hb = document.getElementById('q-hint-box');
+      hb.innerHTML = `<strong>💡 คำใบ้สูตร (Smart Hint):</strong> ${qCurrent.hint}`;
+      hb.classList.add('show');
+    } else if (cid === 'swap') {
+      const newQ = pickQuestion(qCurrent.diff, qCurrent.id);
+      // Re-open with new question, keeping qItemUsed = true
+      openQuestionModal(newQ, opts);
+      qItemUsed = true;
+      renderQuestionItemBar(player, opts);
+    }
+  }
+
+  function submitAnswer(chosenIdx, player) {
+    clearInterval(qTimerInterval);
+    const elapsed = Math.round(((performance.now() - qStartTime) / 1000) * 10) / 10;
+    const isTimeout = chosenIdx === -1;
+    const isCorrect = chosenIdx === qCurrent.answer;
+
+    // Disable all choices & items
+    const btns = document.querySelectorAll('#q-choices .choice-btn');
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (i === qCurrent.answer) b.classList.add('correct');
+      else if (i === chosenIdx) b.classList.add('wrong');
+    });
+    document.querySelectorAll('#q-item-list .use-item-btn').forEach(b => b.disabled = true);
+
+    // Update stats
+    player.stats.answered++;
+    player.stats.totalTime += elapsed;
+
+    let bonusMsg = '';
+    if (isCorrect) {
+      Sound.correct();
+      player.stats.correct++;
+      player.streak++;
+
+      // Speed Bonus (within half configured time)
+      if (config.timeLimit > 0 && elapsed <= config.timeLimit / 2) {
+        player.cash += 50;
+        bonusMsg += '<br>⚡ <strong>โบนัสตอบไว (Speed Bonus):</strong> รับเงินเพิ่ม +50 ฿!';
+      }
+      // Streak Bonus (3 in a row)
+      if (player.streak >= 3) {
+        player.streak = 0;
+        const streakCard = giveCard(player);
+        if (streakCard) {
+          bonusMsg += `<br>🔥 <strong>ตอบถูก 3 ข้อติด (Streak Bonus):</strong> รับการ์ด ${ITEM_TYPES[streakCard].icon} ${ITEM_TYPES[streakCard].name}!`;
+        }
+      }
+    } else {
+      Sound.wrong();
+      player.stats.wrong++;
+      player.streak = 0;
+    }
+    updateHUD();
+
+    const solBox = document.getElementById('q-solution-box');
+    solBox.className = `solution-box show ${isCorrect ? 'is-correct' : 'is-wrong'}`;
+    document.getElementById('q-solution-title').textContent = isCorrect
+      ? `✅ คำตอบถูกต้อง! (ใช้เวลา ${elapsed} วินาที)`
+      : isTimeout
+        ? '⏰ หมดเวลา! ถือว่าตอบผิด'
+        : `❌ คำตอบยังไม่ถูกต้อง (คำตอบที่ถูกคือ ${CHOICE_KEYS[qCurrent.answer]}. ${qCurrent.choices[qCurrent.answer]})`;
+
+    document.getElementById('q-solution-body').innerHTML =
+      `<strong>วิธีทำทีละขั้นตอน:</strong><br>${qCurrent.solution.replace(/\n/g, '<br>')}${bonusMsg}`;
+
+    document.getElementById('q-footer').innerHTML = `<button class="btn btn-primary" id="q-continue-btn">ดำเนินการต่อ →</button>`;
+    document.getElementById('q-continue-btn').onclick = () => {
+      document.getElementById('modal-question').classList.remove('open');
+      if (qCallback) qCallback({ correct: isCorrect, elapsed });
+    };
+  }
+
+  /* =========================================================================
+     10. EVENT MODAL & ITEM SHOP UI
+     ========================================================================= */
+  function showEventModal(title, bodyHtml, buttons) {
+    document.getElementById('ev-title').textContent = title;
+    document.getElementById('ev-body').innerHTML = bodyHtml;
+    const foot = document.getElementById('ev-footer');
+    foot.innerHTML = '';
+    buttons.forEach(b => {
+      const btn = document.createElement('button');
+      btn.className = `btn ${b.cls}`;
+      btn.textContent = b.label;
+      btn.onclick = b.onClick;
+      foot.appendChild(btn);
+    });
+    document.getElementById('modal-event').classList.add('open');
+  }
+
+  function closeEventModal() {
+    document.getElementById('modal-event').classList.remove('open');
+  }
+
+  function openShopModal() {
+    if (!state || state.busy || state.gameOver) return;
+    const p = state.players[state.turn];
+    if (p.isAI) return;
+
+    document.getElementById('shop-sub').textContent =
+      `${p.name} • เงินคงเหลือ ${p.cash.toLocaleString()} ฿ • การ์ดในมือ ${p.cards.length}/4 ใบ`;
+
+    const grid = document.getElementById('shop-grid');
+    grid.innerHTML = ITEM_KEYS.map(k => {
+      const it = ITEM_TYPES[k];
+      const cantBuy = p.cards.length >= 4 || p.cash < it.price;
+      return `
+        <div class="shop-item">
+          <div>
+            <h4>${it.icon} ${it.name}</h4>
+            <p>${it.desc}</p>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="shop-price">${it.price} ฿</span>
+            <button class="btn btn-primary" style="padding:7px 14px; font-size:13px;" data-buy="${k}" ${cantBuy ? 'disabled' : ''}>
+              ${p.cards.length >= 4 ? 'การ์ดเต็ม' : p.cash < it.price ? 'เงินไม่พอ' : 'ซื้อการ์ด'}
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('[data-buy]').forEach(btn => {
+      btn.onclick = () => {
+        const k = btn.dataset.buy;
+        const it = ITEM_TYPES[k];
+        if (p.cards.length >= 4 || p.cash < it.price) return;
+        p.cash -= it.price;
+        p.cards.push(k);
+        Sound.buy();
+        updateHUD();
+        openShopModal(); // refresh shop
+      };
+    });
+
+    document.getElementById('modal-shop').classList.add('open');
+  }
+
+  /* =========================================================================
+     11. SETUP UI BINDINGS & UTILITIES
+     ========================================================================= */
+  function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  function initSetupUI() {
+    // Render color swatches
+    function renderSwatches(containerId, selectedHex, onPick) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = COLOR_PALETTE.map(c =>
+        `<button type="button" class="color-swatch ${c.hex === selectedHex ? 'selected' : ''}"
+                 style="background:${c.hex}" title="${c.name}" data-hex="${c.hex}"></button>`
+      ).join('');
+      el.querySelectorAll('.color-swatch').forEach(b => {
+        b.onclick = () => {
+          onPick(b.dataset.hex);
+          renderSwatches(containerId, b.dataset.hex, onPick);
+        };
+      });
+    }
+
+    renderSwatches('p1-colors', config.p1Color, hex => { config.p1Color = hex; });
+    renderSwatches('p2-colors', config.p2Color, hex => { config.p2Color = hex; });
+
+    // Mode toggle
+    document.querySelectorAll('#mode-group .seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#mode-group .seg-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        config.mode = btn.dataset.mode;
+        const isAI = config.mode === 'ai';
+        document.getElementById('ai-diff-section').style.display = isAI ? 'block' : 'none';
+        const p2In = document.getElementById('input-p2-name');
+        const p2Lbl = document.getElementById('p2-name-label');
+        p2In.disabled = isAI;
+        p2Lbl.textContent = isAI ? 'สีตัวหมากของ AI' : 'ชื่อผู้เล่นคนที่ 2';
+        p2In.value = isAI ? AI_PROFILES[config.aiDiff].label : 'ผู้เล่น 2';
+      };
+    });
+
+    // AI diff
+    document.querySelectorAll('#ai-diff-group .seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#ai-diff-group .seg-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        config.aiDiff = btn.dataset.diff;
+        if (config.mode === 'ai') {
+          document.getElementById('input-p2-name').value = AI_PROFILES[config.aiDiff].label;
+        }
+      };
+    });
+
+    // Timer
+    document.querySelectorAll('#timer-group .seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#timer-group .seg-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        config.timeLimit = Number(btn.dataset.time);
+      };
+    });
+
+    // Rounds
+    document.querySelectorAll('#rounds-group .seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#rounds-group .seg-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        config.maxRounds = Number(btn.dataset.rounds);
+      };
+    });
+
+    // Start Game
+    document.getElementById('btn-start-game').onclick = () => {
+      config.p1Name = document.getElementById('input-p1-name').value.trim() || 'ผู้เล่น 1';
+      config.p2Name = document.getElementById('input-p2-name').value.trim() || 'ผู้เล่น 2';
+      if (config.p1Color === config.p2Color) {
+        const alt = COLOR_PALETTE.find(c => c.hex !== config.p1Color);
+        config.p2Color = alt.hex;
+      }
+      startNewGame();
+    };
+
+    // HUD Buttons
+    document.getElementById('btn-roll').onclick = executeRoll;
+    document.getElementById('btn-shop').onclick = openShopModal;
+    document.getElementById('btn-reset-cam').onclick = Scene3D.resetCamera;
+
+    const openFormula = () => document.getElementById('modal-formula').classList.add('open');
+    const closeFormula = () => document.getElementById('modal-formula').classList.remove('open');
+    document.getElementById('btn-formula').onclick = openFormula;
+    document.getElementById('q-formula-shortcut').onclick = openFormula;
+    document.getElementById('close-formula').onclick = closeFormula;
+    document.getElementById('close-formula-btn').onclick = closeFormula;
+
+    const closeShop = () => document.getElementById('modal-shop').classList.remove('open');
+    document.getElementById('close-shop').onclick = closeShop;
+    document.getElementById('close-shop-btn').onclick = closeShop;
+
+    document.getElementById('btn-mute').onclick = (e) => {
+      const m = Sound.toggle();
+      e.currentTarget.textContent = m ? '🔇 ปิดเสียง' : '🔊 เสียง';
+    };
+
+    document.getElementById('btn-new-setup').onclick = () => {
+      clearInterval(qTimerInterval);
+      document.getElementById('modal-question').classList.remove('open');
+      document.getElementById('modal-event').classList.remove('open');
+      document.getElementById('modal-setup').classList.add('open');
+    };
+
+    document.getElementById('btn-inspect-ai').onclick = () => {
+      if (!lastAIQuestion) return;
+      openQuestionModal(lastAIQuestion.q, {
+        title: `🔍 โจทย์ที่ AI เจอ (${lastAIQuestion.context})`,
+        subtitle: lastAIQuestion.aiCorrect ? 'AI ตอบถูกในข้อนี้' : 'AI ตอบผิดในข้อนี้',
+        viewOnly: true,
+        viewHeader: lastAIQuestion.aiCorrect ? '🤖 AI ตอบถูกต้อง — วิธีทำและเฉลย' : '🤖 AI ตอบผิด — วิธีทำและเฉลย'
+      });
+    };
+
+    document.getElementById('btn-play-again').onclick = startNewGame;
+    document.getElementById('btn-change-setup').onclick = () => {
+      document.getElementById('modal-summary').classList.remove('open');
+      document.getElementById('modal-setup').classList.add('open');
+    };
+  }
+
+  // Boot
+  Scene3D.init();
+  initSetupUI();
+})();
+</script>
+</body>
+</html>
